@@ -96,7 +96,7 @@ $("fLote").onsubmit=e=>{e.preventDefault();
   for(const[i,x]of linhas.entries()){
     if(x.end.length<5){toast(`Entrega ${i+1}: coloque o endereço do cliente`);return}
     if(x.bairro.length<2){toast(`Entrega ${i+1}: coloque o bairro`);return}
-    if(!(x.valor>=BASE)){toast(`Entrega ${i+1}: coloque a distância ou a taxa (mínimo R$ 8)`);return}
+    if(!(x.valor>=BASE)){toast(`Entrega ${i+1}: coloque a distância ou a taxa (mínimo R$ 6)`);return}
   }
   const b=$("lj-enviar");b.disabled=true;
   safe(async()=>{let ok=0;

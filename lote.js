@@ -33,7 +33,7 @@ $("fLote").onsubmit=e=>{e.preventDefault();
   for(const[i,x]of lista.entries()){
     if(x.end.length<5){toast(`Destino ${i+1}: coloque o endereço`);return}
     if(x.bairro.length<2){toast(`Destino ${i+1}: coloque o bairro`);return}
-    if(!(x.valor>=BASE)){toast(`Destino ${i+1}: coloque a distância ou o valor (mínimo R$ 8)`);return}
+    if(!(x.valor>=BASE)){toast(`Destino ${i+1}: coloque a distância ou o valor (mínimo R$ 6)`);return}
   }
   const abertos=(typeof minhas!=="undefined"?minhas:[]).filter(c=>c.cliente_id===uid&&["aberta","aceita","coletada"].includes(c.status)).length,lim=perfil.loja?15:10;
   if(abertos+lista.length>lim){toast(`Você pode ter até ${lim} entregas em andamento. Agora dá pra pedir mais ${Math.max(0,lim-abertos)}.`);return}

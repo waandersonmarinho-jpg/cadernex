@@ -289,9 +289,9 @@ function usarLoc(qual){if(!navigator.geolocation){toast("Seu celular não libero
     const inp=$(qual==="c"?"pf-cend":"pf-eend");if(!inp.value.trim())inp.value="Minha localização atual";sugerir()},
     ()=>{b.textContent="Minha localização";toast("Não deu pra pegar a localização. Escreva o endereço.")},{enableHighAccuracy:true,timeout:15000});}
 $("pf-cloc").onclick=()=>usarLoc("c");$("pf-eloc").onclick=()=>usarLoc("e");
-const BASE=8,PERTO_KM=3,POR_KM_LONGE=1.4;
-// até 3 km: R$ 8 fixo; cada km rodado acima de 3 km: + R$ 1,40. Arredonda pra cima de 50 em 50 centavos
-const justo=k=>{k=Math.max(0,k||0);const v=BASE+POR_KM_LONGE*Math.max(0,k-PERTO_KM);return Math.max(BASE,Math.ceil(v*2)/2)};
+const BASE=6,PERTO_KM=3,POR_KM_LONGE=1.4,POR_KM=1.25;
+// R$ 1,25 por km rodado, mínimo R$ 6. Arredonda pra cima de 50 em 50 centavos
+const justo=k=>{k=Math.max(0,k||0);return Math.max(BASE,Math.ceil(POR_KM*k*2)/2)};
 // entrega de pedido de loja: base R$ 6 (o pedido do cliente já paga a corrida)
 const justoLoja=k=>{k=Math.max(0,k||0);return Math.max(6,Math.ceil(1.25*k*2)/2)};
 function pfJusto(k){if(pfTipo!=="frete")return justo(k);return precoFrete(pfVei(),k,+picked($("pf-aj")),Math.max(0,Math.round(num($("pf-and").value)||0)))}
@@ -309,7 +309,7 @@ $("pf-km").addEventListener("input",sugerir);$("pf-valor").addEventListener("inp
 $("fPedir").onsubmit=e=>{e.preventDefault();
   const k0=sugerir();let valor=num($("pf-valor").value);if(!valor&&k0!=null)valor=pfJusto(k0);
   const cend=$("pf-cend").value.trim(),eend=$("pf-eend").value.trim(),cb=$("pf-cb").value.trim(),eb=$("pf-eb").value.trim(),item=window.pfItem?pfItem():$("pf-item").value.trim();
-  if(!cend||!eend){toast("Coloque os endereços de coleta e entrega");return}if(!cb||!eb){toast("Coloque os bairros");return}if(item.length<2){toast("Diga o que vai ser levado");return}if(!(valor>0)){toast("Coloque quanto você paga");return}if(valor<BASE){toast("O mínimo é R$ 8,00");return}
+  if(!cend||!eend){toast("Coloque os endereços de coleta e entrega");return}if(!cb||!eb){toast("Coloque os bairros");return}if(item.length<2){toast("Diga o que vai ser levado");return}if(!(valor>0)){toast("Coloque quanto você paga");return}if(valor<BASE){toast("O mínimo é R$ 6,00");return}
   const fr=pfTipo==="frete",quando=fr&&$("pf-quando").value?new Date($("pf-quando").value):null;if(quando&&quando<Date.now()-6e5){toast("Essa data já passou");return}
   const k=sugerir();
   safe(async()=>{const{data,error}=await sb.from("corridas").insert({coleta_bairro:cb,entrega_bairro:eb,item,valor,veiculo:pfVei(),distancia_km:k,...(fr?{tipo:"frete",ajudantes:+picked($("pf-aj")),andares:Math.max(0,Math.round(num($("pf-and").value)||0)),agendado_para:quando?quando.toISOString():null}:{})}).select().single();if(error)throw error;

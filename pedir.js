@@ -19,7 +19,7 @@ function ok(n){
     if((window.pfItem?pfItem():val("pf-item")).length<2){toast("Escolha o que vai enviar ou escreva o que é");$("pf-item").focus();return false}
     const{v}=valorFinal();
     if(!(v>0)){toast("Coloque a distância ou quanto você paga");$("pf-km").focus();return false}
-    if(v<BASE){toast("O mínimo é R$ 8,00");$("pf-valor").focus();return false}
+    if(v<BASE){toast("O mínimo é R$ 6,00");$("pf-valor").focus();return false}
     const q=pfTipo==="frete"&&$("pf-quando").value?new Date($("pf-quando").value):null;
     if(q&&q<Date.now()-6e5){toast("Essa data já passou");$("pf-quando").focus();return false}
   }

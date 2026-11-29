@@ -16,7 +16,7 @@ const linkDa=id=>`${SITE}?loja=${id===uid&&perfil.loja_slug?perfil.loja_slug:id}
 const imgLoja=(id,tipo,v)=>v?`${CFG.SUPABASE_URL}/storage/v1/object/public/produtos/${id}/${tipo}.jpg?v=${v}`:"";
 const iniciais=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
 const logoHtml=(id,nome,v,cls)=>v?`<img class="${cls}" src="${esc(imgLoja(id,"logo",v))}" alt="" loading="lazy">`:`<span class="${cls} dl-ini">${esc(iniciais(nome))}</span>`;
-// taxa de entrega estimada = corrida do Cadernex (R$ 8 até 3 km, + R$ 1,40/km) + 14% de serviço + R$ 2,99 do app, arredondada pra 50 centavos
+// taxa de entrega estimada = corrida do Cadernex (R$ 1,25/km, mínimo R$ 6) + 14% de serviço + R$ 2,99 do app, arredondada pra 50 centavos
 // entrega de loja: motoqueiro ganha R$ 1,25 por km, mínimo R$ 6 (arredonda pra cima de 50 em 50 centavos)
 const corridaLoja=k=>Math.max(6,Math.ceil(1.25*Math.max(0,k)*2)/2);
 const freteDe=k=>{const base=corridaLoja(k);return Math.ceil((base*1.14+2.99)*2)/2};
@@ -808,7 +808,7 @@ const MODAIS=[
   {v:"caminhao",i:"🚚",n:"Caminhão pequeno",d:"Carga pesada ou muita coisa",fr:1}];
 const TX_SERV=0.14,TX_APP=2.99,AJUD=typeof AJUDANTE!=="undefined"?AJUDANTE:70;
 const precoModal=(m,k,aj)=>m.fr?(typeof precoFrete==="function"?precoFrete(m.v,k,aj,0):Math.ceil(((m.v==="picape_p"?40:m.v==="picape_m"?60:150)+(m.v==="picape_p"?3:m.v==="picape_m"?3.5:5)*k+aj*AJUD)*2)/2)
-  :(typeof justo==="function"?justo(k):Math.max(8,Math.ceil((8+1.4*Math.max(0,k-3))*2)/2));
+  :(typeof justo==="function"?justo(k):Math.max(6,Math.ceil(1.25*Math.max(0,k)*2)/2));
 const totLoja=v=>Math.round((v*(1+TX_SERV)+TX_APP)*100)/100;
 async function kmPedido(p){
   try{let a=perfil.loja_lat&&perfil.loja_lng?{lat:+perfil.loja_lat,lng:+perfil.loja_lng}:null;
