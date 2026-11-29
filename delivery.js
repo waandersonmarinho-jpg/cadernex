@@ -603,8 +603,7 @@ function compAbre(id){const p=(pedLoja||[]).find(x=>x.id===id)||(meusPed||[]).fi
   o.innerHTML=`<div class="dl-compc" role="dialog" aria-label="Comprovante"><div class="row"><div><div class="eyebrow">Comprovante Cadernex</div><b>${titulo}</b></div><button class="dl-compx" type="button" aria-label="Fechar">×</button></div>
     <div class="cp-rota">${cli}${cad}${loj}${p.retirada?"":`<div id="cp-moto">${passo(4,"Entrega do motoqueiro","",["Carregando…"])}</div>`}</div>
     <small class="hint">${souLoja?"Confira no extrato do seu banco: o Pix recebido mostra o mesmo ID do Pix.":"O seu banco mostra o mesmo ID do Pix no comprovante do pagamento."}</small>
-    <button class="btn full" type="button" id="dl-comppdf">Baixar comprovante em PDF</button>
-    <button class="btn ghost full" type="button" id="dl-compsh">Compartilhar como texto</button></div>`;
+    <button class="btn full" type="button" id="dl-comppdf">Compartilhar comprovante em PDF</button></div>`;
   compMoto=null;
   o.hidden=false;o.onclick=e=>{if(e.target===o||e.target.closest(".dl-compx"))o.hidden=true;
     if(e.target.closest("#dl-comppdf")){compPdf(p,souLoja,lj);return}
@@ -630,29 +629,54 @@ function compPdf(p,souLoja,lj){
   const nomeCli=p.cliente_nome||(!souLoja&&perfil&&perfil.nome)||"Cliente";
   const nomeLoja=souLoja?(perfil.loja_nome||lj.nome||"Loja"):(lj.nome||"Loja");
   const nomeMoto=p.retirada?"Retirada na loja":m?m.nome:(p.entrega_app?"Aguardando motoqueiro":"Entrega feita pela loja");
-  const dt=d=>d?compDt(d).replace(" às "," "):"—",idp=v=>v?esc(v):"—";
-  const itens=(p.itens||[]).map(i=>`<tr><td>${Number(i.n)||1}</td><td>${esc(i.nome)}</td><td class="r">${i.preco!=null?brl(Number(i.preco)*(Number(i.n)||1)):"—"}</td></tr>`).join("");
-  const res=[["Produtos",p.subtotal],["Taxa de serviço",p.servico],[p.retirada?"":"Entrega",p.retirada?null:p.entrega]].filter(x=>x[0]&&x[1]!=null&&Number(x[1])>0)
-    .map(x=>`<tr><td>${x[0]}</td><td class="r">${brl(Number(x[1]))}</td></tr>`).join("")+`<tr class="tot"><td>Total pago no Pix</td><td class="r">${brl(Number(p.total))}</td></tr>`;
-  const rota=[
-    ["1","Cliente pagou no Pix",`${esc(nomeCli)} → Cadernex Labs`,dt(p.pago_em),brl(Number(p.total)),idp(p.pix_e2e)],
-    ["2","Repasse para a loja",esc(nomeLoja),env?(man?"Pago por fora":dt(p.repasse_em)):"Em andamento",souLoja?brl(Number(p.repasse)):(env?"Enviado":"—"),souLoja?idp(p.repasse_e2e):"—"],
-    ...(p.retirada?[]:[["3","Entrega e pagamento do motoqueiro",esc(nomeMoto),m&&m.entregue_em?dt(m.entregue_em):"—",mPago?(souLoja&&m.repasse!=null?brl(Number(m.repasse)):"Pago"):"—",mPago&&souLoja?idp(m.repasse_e2e):(mPago?idp(m.repasse_e2e):"—")]])
-  ].map(r=>`<tr><td><span class="n">${r[0]}</span></td><td><b>${r[1]}</b><br><small>${r[2]}</small></td><td>${r[3]}</td><td class="r">${r[4]}</td><td class="id">${r[5]}</td></tr>`).join("");
-  const wm=Array.from({length:4},(_,i)=>`<div class="wm" style="top:${8+i*24}%"><b>CADERNEX LABS</b><span>CNPJ 70.019.938/0001-39</span></div>`).join("");
-  const agora=new Date();
-  const html=`<div class="cpp">${wm}
-  <header><div><div class="lg">Cadernex</div><div class="sub">Comprovante de pagamento</div></div><div class="hr"><b>Pedido ${p.numero?"#"+p.numero:""}</b><small>Emitido em ${agora.toLocaleDateString("pt-BR")} ${agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div></header>
-  <section class="partes"><div><small>Cliente</small><b>${esc(nomeCli)}</b></div><div><small>Loja</small><b>${esc(nomeLoja)}</b></div><div><small>Motoqueiro</small><b>${esc(nomeMoto)}</b></div></section>
-  <h3>Itens do pedido</h3><table class="it"><thead><tr><th>Qtd</th><th>Item</th><th class="r">Valor</th></tr></thead><tbody>${itens||`<tr><td colspan="3">—</td></tr>`}</tbody></table>
-  <table class="res"><tbody>${res}</tbody></table>
-  <h3>Rota do dinheiro</h3><table class="rt"><thead><tr><th></th><th>Etapa</th><th>Data e hora</th><th class="r">Valor</th><th>ID do Pix</th></tr></thead><tbody>${rota}</tbody></table>
-  <p class="nota">O ID do Pix é o mesmo que aparece no comprovante e no extrato do banco de quem pagou e de quem recebeu. A entrega só é confirmada com o código de 4 números do cliente.</p>
-  <footer><b>Cadernex Labs</b> · CNPJ 70.019.938/0001-39 · cadernex.com.br<br>Pagamentos por Pix processados pela Woovi. Este comprovante não é nota fiscal.</footer></div>`;
-  let w=$("cp-print");if(!w){w=document.createElement("div");w.id="cp-print";document.body.appendChild(w)}
-  w.innerHTML=html;document.body.classList.add("cx-print");
-  const fim=()=>{document.body.classList.remove("cx-print");removeEventListener("afterprint",fim)};addEventListener("afterprint",fim);
-  toast("Escolha \"Salvar como PDF\" na tela de impressão");setTimeout(()=>{try{print()}catch(e){fim()}},300)}
+  const dt=d=>d?compDt(d).replace(" às "," "):"—";
+  // folha A4 desenhada num canvas (150 dpi) e embrulhada num PDF de 1 página
+  const W=1240,H=1754,cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  const F="Roboto, Arial, sans-serif",ink="#15181d",mu="#6b7280",ln="#e5e7eb";
+  const T=(t,x,y,sz,o={})=>{c.font=`${o.b?"700 ":""}${sz}px ${o.mono?"monospace":F}`;c.fillStyle=o.c||ink;c.textAlign=o.a||"left";c.fillText(t,x,y)};
+  const wrap=(t,x,y,mx,sz,lh,o={})=>{c.font=`${o.b?"700 ":""}${sz}px ${F}`;let l="";for(const w of String(t).split(" ")){const k=l?l+" "+w:w;if(c.measureText(k).width>mx&&l){T(l,x,y,sz,o);y+=lh;l=w}else l=k}if(l){T(l,x,y,sz,o);y+=lh}return y};
+  const rr=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}};
+  const hl=(y,w2,cor)=>{c.fillStyle=cor||ln;c.fillRect(70,y,W-140,w2||2)};
+  c.fillStyle="#fff";c.fillRect(0,0,W,H);
+  // marca d'água
+  c.save();c.globalAlpha=.06;c.fillStyle="#000";c.translate(W/2,H/2);c.rotate(-28*Math.PI/180);c.textAlign="center";
+  for(const dy of[-700,-230,240,710]){c.font=`900 120px ${F}`;c.fillText("CADERNEX LABS",0,dy);c.font=`700 44px ${F}`;c.fillText("CNPJ 70.019.938/0001-39",0,dy+70)}c.restore();
+  // cabeçalho
+  rr(70,70,W-140,160,20,"#0b0f14");T("Cadernex",110,150,64,{b:1,c:"#f3ba2f"});T("Comprovante de pagamento",110,198,28,{c:"#d6dae0"});
+  T(`Pedido ${p.numero?"#"+p.numero:""}`,W-110,150,38,{b:1,c:"#fff",a:"right"});const ag=new Date();T(`Emitido em ${ag.toLocaleDateString("pt-BR")} ${ag.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`,W-110,196,22,{c:"#b8bec7",a:"right"});
+  // partes
+  const bw=(W-140-2*24)/3;[["CLIENTE",nomeCli],["LOJA",nomeLoja],["MOTOQUEIRO",nomeMoto]].forEach((q,k)=>{const x=70+k*(bw+24);rr(x,262,bw,110,14,"rgba(255,255,255,.9)","#dfe2e7");T(q[0],x+20,302,19,{b:1,c:mu});
+    c.font=`700 28px ${F}`;let n=q[1];while(c.measureText(n).width>bw-40&&n.length>3)n=n.slice(0,-2)+"…";T(n,x+20,346,28,{b:1})});
+  // itens
+  let y=430;T("ITENS DO PEDIDO",70,y,20,{b:1,c:mu});y+=28;T("QTD",80,y,18,{b:1,c:mu});T("ITEM",170,y,18,{b:1,c:mu});T("VALOR",W-80,y,18,{b:1,c:mu,a:"right"});y+=12;hl(y,3,ink);y+=38;
+  for(const it of(p.itens||[]).slice(0,12)){const n=Number(it.n)||1;T(String(n),80,y,24);T(it.preco!=null?brl(Number(it.preco)*n):"—",W-80,y,24,{a:"right"});const y2=wrap(it.nome,170,y,760,24,32);y=Math.max(y+32,y2);hl(y-20,1);y+=18}
+  const res=[["Produtos",p.subtotal],["Taxa de serviço",p.servico],[p.retirada?"":"Entrega",p.retirada?null:p.entrega]].filter(x=>x[0]&&x[1]!=null&&Number(x[1])>0);
+  y+=6;for(const r of res){T(r[0],640,y,24,{c:"#374151"});T(brl(Number(r[1])),W-80,y,24,{a:"right"});y+=36}
+  c.fillStyle=ink;c.fillRect(640,y-22,W-80-640,3);y+=16;T("Total pago no Pix",640,y,28,{b:1});T(brl(Number(p.total)),W-80,y,30,{b:1,a:"right"});y+=70;
+  // rota do dinheiro
+  T("ROTA DO DINHEIRO",70,y,20,{b:1,c:mu});y+=28;T("ETAPA",140,y,18,{b:1,c:mu});T("DATA E HORA",720,y,18,{b:1,c:mu});T("VALOR",W-80,y,18,{b:1,c:mu,a:"right"});y+=12;hl(y,3,ink);y+=44;
+  const rota=[["1","Cliente pagou no Pix",`${nomeCli} → Cadernex Labs`,dt(p.pago_em),brl(Number(p.total)),p.pix_e2e],
+    ["2","Repasse para a loja",nomeLoja,env?(man?"Pago por fora":dt(p.repasse_em)):"Em andamento",souLoja?brl(Number(p.repasse)):(env?"Enviado":"—"),souLoja?p.repasse_e2e:null],
+    ...(p.retirada?[]:[["3","Entrega e pagamento do motoqueiro",nomeMoto,m&&m.entregue_em?dt(m.entregue_em):"—",mPago?(souLoja&&m.repasse!=null?brl(Number(m.repasse)):"Pago"):"—",mPago?m.repasse_e2e:null]])];
+  for(const r of rota){c.beginPath();c.arc(96,y-9,18,0,7);c.fillStyle="#f3ba2f";c.fill();T(r[0],96,y,20,{b:1,a:"center"});
+    T(r[1],140,y,26,{b:1});T(r[3],720,y,24);T(r[4],W-80,y,26,{b:1,a:"right"});y+=34;T(r[2],140,y,22,{c:mu});y+=32;
+    T(r[5]?`ID do Pix: ${r[5]}`:"ID do Pix: —",140,y,19,{mono:1,c:"#4b5563"});y+=22;hl(y,1);y+=46}
+  y=wrap("O ID do Pix é o mesmo que aparece no comprovante e no extrato do banco de quem pagou e de quem recebeu. A entrega só é confirmada com o código de 4 números do cliente.",70,y,W-140,21,30,{c:"#4b5563"});
+  // rodapé
+  hl(H-130,2,"#dfe2e7");T("Cadernex Labs · CNPJ 70.019.938/0001-39 · cadernex.com.br",W/2,H-88,21,{b:1,c:mu,a:"center"});T("Pagamentos por Pix processados pela Woovi. Este comprovante não é nota fiscal.",W/2,H-56,19,{c:mu,a:"center"});
+  // PDF (1 página A4 com a imagem)
+  const b64=cv.toDataURL("image/jpeg",.92).split(",")[1],jpg=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0));
+  const enc=t=>new TextEncoder().encode(t),partes=[],offs=[];let tam=0;const add=u=>{partes.push(u);tam+=u.length};
+  add(enc("%PDF-1.4\n%\xC7\xEC\n"));
+  const obj=(n,txt,stream)=>{offs[n]=tam;add(enc(`${n} 0 obj\n${txt}\n`));if(stream){add(enc("stream\n"));add(stream);add(enc("\nendstream\n"))}add(enc("endobj\n"))};
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
+  obj(4,`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
+  const cs=enc("q 595.28 0 0 841.89 0 0 cm /Im0 Do Q");obj(5,`<< /Length ${cs.length} >>`,cs);
+  const xr=tam;add(enc(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`));
+  const nome=`comprovante-cadernex-${p.numero||String(p.id).slice(0,8)}.pdf`,arq=new File(partes,nome,{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[arq]})){navigator.share({files:[arq],title:"Comprovante Cadernex"}).catch(()=>{})}
+  else{const u=URL.createObjectURL(arq),a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast("Comprovante baixado ✓")}}
 
 /* lojista: receber pelo app + pedidos */
 /* ---------- chave Pix da loja ---------- */
