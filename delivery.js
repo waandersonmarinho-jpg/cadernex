@@ -786,7 +786,7 @@ function pedLojaHtml(){
     ${acoesPed(p)}</div>`};
   return`<div class="card stack"><div><div class="eyebrow">Pagos pelo app</div><h2 style="margin:2px 0 0">Pedidos da loja</h2></div>
     ${ativos.length?ativos.map(um).join(""):`<p class="hint" style="margin:0">Nenhum pedido em andamento. Quando um cliente pagar, ele aparece aqui na hora.</p>`}
-    ${feitos.length?`<details><summary class="hint">Entregues (${feitos.length})</summary>${feitos.map(um).join("")}</details>`:""}</div>`;
+    ${feitos.length?`<details class="dl-entr"><summary>Entregues (${feitos.length})</summary>${feitos.map(um).join("")}</details>`:""}</div>`;
 }
 /* os pedidos recebidos também aparecem em Pedidos (app da loja), no topo */
 function pedRecRender(){const w=$("pd-lojarec");if(!w)return;const h=ehLoja()?pedLojaHtml():"";w.innerHTML=h;w.hidden=!h;
