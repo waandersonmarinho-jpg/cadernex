@@ -1,0 +1,21 @@
+name: Previas das lojas
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node previas.mjs
+      - run: |
+          git config user.name "cadernex-bot"
+          git config user.email "bot@cadernex.com.br"
+          git add -A l
+          git diff --cached --quiet || (git commit -m "Prévias das lojas" && git push)
