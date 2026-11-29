@@ -68,7 +68,7 @@ if(APP!=="entregador"&&APP!=="loja"){
     const mk=(cls,html)=>{const e=document.createElement("section");e.className=cls;e.innerHTML=html;return e};
     const srv=mk("cl-sec",`<span class="eyebrow">O que você pode pedir</span><h2>Tudo que você precisa levar ou comprar</h2>
       <div class="cl-srv">
-        <button type="button" data-cta="enviar"><i>🛵</i><b>Entrega de moto</b><span>Documentos, chaves, comida, encomendas</span><em>A partir de R$ 9,83 →</em></button>
+        <button type="button" data-cta="enviar"><i>🛵</i><b>Entrega de moto</b><span>Documentos, chaves, comida, encomendas</span><em>A partir de R$ 9,84 →</em></button>
         <button type="button" data-cta="enviar"><i>🚲</i><b>Entrega de bike</b><span>Pra perto, até uns 5 km</span><em>Pedir →</em></button>
         <button type="button" data-cta="enviar"><i>🛻</i><b>Frete e mudança</b><span>Picape ou caminhão, com ajudantes</span><em>A partir de R$ 40 →</em></button>
         <button type="button" data-vtlista><i>🍔</i><b>Delivery das lojas</b><span>Lanchonete, farmácia, ferragista e mais</span><em>Ver as lojas →</em></button>
@@ -76,7 +76,7 @@ if(APP!=="entregador"&&APP!=="loja"){
     const calc=mk("card cl-calc",`<span class="eyebrow">Quanto custa</span><h2 style="margin:0">Simule sua entrega de moto</h2>
       <div class="cl-km"><span>Distância</span><b id="cl-kmv">3 km</b></div>
       <input type="range" id="cl-km" min="1" max="20" step="1" value="3" aria-label="Distância em km">
-      <div class="cl-val"><span class="tot">Você paga</span><span id="cl-t">R$ 9,83</span></div>
+      <div class="cl-val"><span class="tot">Você paga</span><span id="cl-t">R$ 9,84</span></div>
       <p class="hint" style="margin:0;font-size:12px">Estimativa. O valor exato aparece pelo CEP antes de confirmar o pedido.</p>
       <button class="btn full" type="button" data-cta="enviar">Pedir entrega agora</button>`);
     const seg=mk("cl-sec",`<span class="eyebrow">Por que pedir pelo Cadernex</span><h2>Seguro do começo ao fim</h2>
@@ -101,7 +101,7 @@ if(APP!=="entregador"&&APP!=="loja"){
     const pl=p.querySelector(".promo-l");if(pl)trab.after(pl);
     const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
     const kmI=calc.querySelector("#cl-km"),conta=()=>{const k=+kmI.value,cor=Math.max(6,Math.ceil(1.25*Math.max(0,k)*2)/2),sv=Math.round(cor*14)/100;
-      calc.querySelector("#cl-kmv").textContent=k+" km";calc.querySelector("#cl-t").textContent=brl(cor+sv+2.99)};
+      calc.querySelector("#cl-kmv").textContent=k+" km";calc.querySelector("#cl-t").textContent=brl(cor+sv+3)};
     kmI.addEventListener("input",conta);conta();
   };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",cli);else cli();
