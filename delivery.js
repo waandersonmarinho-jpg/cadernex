@@ -563,8 +563,8 @@ let meusPed=[];
 const stTxt=p=>p.status==="aguardando"?"Aguardando o Pix":p.status==="cancelado"?"Cancelado":p.retirada&&p.status==="saiu"?"Pronto pra retirar 🏪":p.retirada&&p.status==="entregue"?"Retirado ✓":p.retirada&&p.status==="aceito"?"A loja está separando":ST[p.status]||p.status;
 const ST={aguardando:"Aguardando pagamento",pago:"Pago · a loja vai aceitar",aceito:"A loja está preparando",saiu:"Saiu pra entrega 🛵",entregue:"Entregue ✓",cancelado:"Cancelado",expirado:"Pix vencido"};
 let meusCod={},meusCanal=null;
-async function meusPedLoad(){if(!sb||!uid)return;let r=await sb.from("pedidos_loja").select("id,numero,loja_id,itens,total,status,criado_em,retirada,endereco,brcode,qrcode,pago_em,repasse_status,repasse_em,pix_e2e").eq("cliente_id",uid).in("status",["aguardando","pago","aceito","saiu","entregue","cancelado"]).order("criado_em",{ascending:false}).limit(8);
-  if(r.error&&/pix_e2e|repasse|pago_em/.test(r.error.message||""))r=await sb.from("pedidos_loja").select("id,numero,loja_id,itens,total,status,criado_em,retirada,endereco,brcode,qrcode").eq("cliente_id",uid).in("status",["aguardando","pago","aceito","saiu","entregue","cancelado"]).order("criado_em",{ascending:false}).limit(8);
+async function meusPedLoad(){if(!sb||!uid)return;let r=await sb.from("pedidos_loja").select("id,numero,loja_id,itens,subtotal,servico,entrega,total,status,criado_em,retirada,endereco,brcode,qrcode,pago_em,repasse_status,repasse_em,pix_e2e,cliente_nome").eq("cliente_id",uid).in("status",["aguardando","pago","aceito","saiu","entregue","cancelado"]).order("criado_em",{ascending:false}).limit(8);
+  if(r.error&&/pix_e2e|repasse|pago_em|subtotal|servico|cliente_nome/.test(r.error.message||""))r=await sb.from("pedidos_loja").select("id,numero,loja_id,itens,total,status,criado_em,retirada,endereco,brcode,qrcode").eq("cliente_id",uid).in("status",["aguardando","pago","aceito","saiu","entregue","cancelado"]).order("criado_em",{ascending:false}).limit(8);
   if(r.error&&/retirada/.test(r.error.message||""))r=await sb.from("pedidos_loja").select("id,numero,loja_id,itens,total,status,criado_em").eq("cliente_id",uid).in("status",["aguardando","pago","aceito","saiu","entregue","cancelado"]).order("criado_em",{ascending:false}).limit(8);
   if(r.error&&/numero/.test(r.error.message||""))r=await sb.from("pedidos_loja").select("id,loja_id,itens,total,status,criado_em").eq("cliente_id",uid).in("status",["aguardando","pago","aceito","saiu","entregue","cancelado"]).order("criado_em",{ascending:false}).limit(8);
   const agora=Date.now();
@@ -595,7 +595,7 @@ function compAbre(id){const p=(pedLoja||[]).find(x=>x.id===id)||(meusPed||[]).fi
   const passo=(n,t,v,linhas)=>`<div class="cp-passo"><span class="cp-n">${n}</span><div><b>${t}</b>${v?`<b class="cp-v">${v}</b>`:""}${linhas.filter(Boolean).map(l=>`<small>${l}</small>`).join("")}</div></div>`;
   const id2=v=>v?`ID do Pix: <code>${esc(v)}</code>`:"";
   const cli=passo(1,"Cliente pagou no Pix",brl(Number(p.total)),[compDt(p.pago_em),id2(p.pix_e2e),"Pago para Cadernex Labs (CNPJ 70.019.938/0001-39), pela Woovi"]);
-  const cad=passo(2,"Cadernex separou o pagamento","",[souLoja?`Parte da loja: ${brl(Number(p.repasse))}`:"",souLoja&&p.entrega_app?`Entrega (motoqueiro): ${brl(Number(p.entrega))}`:"","A parte da loja vai direto pro Pix dela, na hora"]);
+  const cad=passo(2,"Cadernex separou o pagamento","",[souLoja?`Parte da loja: ${brl(Number(p.repasse))}`:"",souLoja&&p.entrega_app?`Entrega (paga pelo cliente): ${brl(Number(p.entrega))}`:"","A parte da loja vai direto pro Pix dela, na hora"]);
   const loj=passo(3,env?"Loja recebeu no Pix ✓":p.repasse_status==="erro"?"Repasse em conferência":"Repasse da loja",souLoja||env?brl(Number(p.repasse)):"",[env?(man?"Pago por fora pelo Cadernex":compDt(p.repasse_em)):p.repasse_status==="erro"?"O Cadernex está resolvendo e tenta de novo sozinho":"Aguardando",souLoja?id2(p.repasse_e2e):"",souLoja&&p.repasse_chave?`Para a chave ${esc(p.repasse_chave)}`:""]);
   const titulo=`Pedido ${p.numero?"#"+p.numero:""} · ${esc(lj.nome||(souLoja?"sua loja":"Loja"))}`;
   let txt=`Comprovante Cadernex\n${titulo.replace(/<[^>]+>/g,"")}\n1. Cliente pagou ${brl(Number(p.total))} em ${compDt(p.pago_em)}${p.pix_e2e?` (ID ${p.pix_e2e})`:""}\n2. Repasse da loja: ${env?(man?"pago por fora":"enviado em "+compDt(p.repasse_em)):"em andamento"}${souLoja?` · ${brl(Number(p.repasse))}${p.repasse_e2e?` (ID ${p.repasse_e2e})`:""}`:""}`;
@@ -603,12 +603,16 @@ function compAbre(id){const p=(pedLoja||[]).find(x=>x.id===id)||(meusPed||[]).fi
   o.innerHTML=`<div class="dl-compc" role="dialog" aria-label="Comprovante"><div class="row"><div><div class="eyebrow">Comprovante Cadernex</div><b>${titulo}</b></div><button class="dl-compx" type="button" aria-label="Fechar">×</button></div>
     <div class="cp-rota">${cli}${cad}${loj}${p.retirada?"":`<div id="cp-moto">${passo(4,"Entrega do motoqueiro","",["Carregando…"])}</div>`}</div>
     <small class="hint">${souLoja?"Confira no extrato do seu banco: o Pix recebido mostra o mesmo ID do Pix.":"O seu banco mostra o mesmo ID do Pix no comprovante do pagamento."}</small>
-    <button class="btn full" type="button" id="dl-compsh">Compartilhar comprovante</button></div>`;
+    <button class="btn full" type="button" id="dl-comppdf">Baixar comprovante em PDF</button>
+    <button class="btn ghost full" type="button" id="dl-compsh">Compartilhar como texto</button></div>`;
+  compMoto=null;
   o.hidden=false;o.onclick=e=>{if(e.target===o||e.target.closest(".dl-compx"))o.hidden=true;
+    if(e.target.closest("#dl-comppdf")){compPdf(p,souLoja,lj);return}
     if(e.target.closest("#dl-compsh")){if(navigator.share)navigator.share({title:"Comprovante Cadernex",text:txt}).catch(()=>{});else{try{navigator.clipboard.writeText(txt);toast("Comprovante copiado ✓")}catch(e2){}}}};
   // passo 4: o motoqueiro (entregou e recebeu no Pix) — vem de uma função segura do banco
   if(!p.retirada)(async()=>{const w=()=>$("cp-moto");let m=null;try{const r=await sb.rpc("comprovante_moto",{pid:p.id});if(!r.error)m=r.data}catch(e2){}
     if(!w())return;
+    compMoto=m;
     if(!m){w().innerHTML=passo(4,"Entrega do motoqueiro","",["Informação indisponível no momento"]);return}
     if(!m.tem){w().innerHTML=passo(4,"Entrega do motoqueiro","",[m.entrega_app?"Aguardando a loja chamar o motoqueiro":"Entrega feita pela própria loja"]);return}
     const pg=["enviado","manual"].includes(m.repasse_status),ent=m.status==="entregue";
@@ -618,6 +622,37 @@ function compAbre(id){const p=(pedLoja||[]).find(x=>x.id===id)||(meusPed||[]).fi
        pg?id2(m.repasse_e2e):""]);
     txt+=`\n3. Entrega: ${ent?"entregue em "+compDt(m.entregue_em):"em andamento"}${pg?` · motoqueiro pago${m.repasse_e2e?` (ID ${m.repasse_e2e})`:""}`:""}`})()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dlcomp]");if(b)compAbre(b.dataset.dlcomp)});
+/* comprovante em PDF: monta uma folha A4 (com marca d'água Cadernex Labs) e abre o "Salvar como PDF" do celular */
+let compMoto=null;
+function compPdf(p,souLoja,lj){
+  const m=compMoto&&compMoto.tem?compMoto:null,env=["enviado","manual"].includes(p.repasse_status),man=p.repasse_status==="manual";
+  const mPago=m&&["enviado","manual"].includes(m.repasse_status);
+  const nomeCli=p.cliente_nome||(!souLoja&&perfil&&perfil.nome)||"Cliente";
+  const nomeLoja=souLoja?(perfil.loja_nome||lj.nome||"Loja"):(lj.nome||"Loja");
+  const nomeMoto=p.retirada?"Retirada na loja":m?m.nome:(p.entrega_app?"Aguardando motoqueiro":"Entrega feita pela loja");
+  const dt=d=>d?compDt(d).replace(" às "," "):"—",idp=v=>v?esc(v):"—";
+  const itens=(p.itens||[]).map(i=>`<tr><td>${Number(i.n)||1}</td><td>${esc(i.nome)}</td><td class="r">${i.preco!=null?brl(Number(i.preco)*(Number(i.n)||1)):"—"}</td></tr>`).join("");
+  const res=[["Produtos",p.subtotal],["Taxa de serviço",p.servico],[p.retirada?"":"Entrega",p.retirada?null:p.entrega]].filter(x=>x[0]&&x[1]!=null&&Number(x[1])>0)
+    .map(x=>`<tr><td>${x[0]}</td><td class="r">${brl(Number(x[1]))}</td></tr>`).join("")+`<tr class="tot"><td>Total pago no Pix</td><td class="r">${brl(Number(p.total))}</td></tr>`;
+  const rota=[
+    ["1","Cliente pagou no Pix",`${esc(nomeCli)} → Cadernex Labs`,dt(p.pago_em),brl(Number(p.total)),idp(p.pix_e2e)],
+    ["2","Repasse para a loja",esc(nomeLoja),env?(man?"Pago por fora":dt(p.repasse_em)):"Em andamento",souLoja?brl(Number(p.repasse)):(env?"Enviado":"—"),souLoja?idp(p.repasse_e2e):"—"],
+    ...(p.retirada?[]:[["3","Entrega e pagamento do motoqueiro",esc(nomeMoto),m&&m.entregue_em?dt(m.entregue_em):"—",mPago?(souLoja&&m.repasse!=null?brl(Number(m.repasse)):"Pago"):"—",mPago&&souLoja?idp(m.repasse_e2e):(mPago?idp(m.repasse_e2e):"—")]])
+  ].map(r=>`<tr><td><span class="n">${r[0]}</span></td><td><b>${r[1]}</b><br><small>${r[2]}</small></td><td>${r[3]}</td><td class="r">${r[4]}</td><td class="id">${r[5]}</td></tr>`).join("");
+  const wm=Array.from({length:4},(_,i)=>`<div class="wm" style="top:${8+i*24}%"><b>CADERNEX LABS</b><span>CNPJ 70.019.938/0001-39</span></div>`).join("");
+  const agora=new Date();
+  const html=`<div class="cpp">${wm}
+  <header><div><div class="lg">Cadernex</div><div class="sub">Comprovante de pagamento</div></div><div class="hr"><b>Pedido ${p.numero?"#"+p.numero:""}</b><small>Emitido em ${agora.toLocaleDateString("pt-BR")} ${agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div></header>
+  <section class="partes"><div><small>Cliente</small><b>${esc(nomeCli)}</b></div><div><small>Loja</small><b>${esc(nomeLoja)}</b></div><div><small>Motoqueiro</small><b>${esc(nomeMoto)}</b></div></section>
+  <h3>Itens do pedido</h3><table class="it"><thead><tr><th>Qtd</th><th>Item</th><th class="r">Valor</th></tr></thead><tbody>${itens||`<tr><td colspan="3">—</td></tr>`}</tbody></table>
+  <table class="res"><tbody>${res}</tbody></table>
+  <h3>Rota do dinheiro</h3><table class="rt"><thead><tr><th></th><th>Etapa</th><th>Data e hora</th><th class="r">Valor</th><th>ID do Pix</th></tr></thead><tbody>${rota}</tbody></table>
+  <p class="nota">O ID do Pix é o mesmo que aparece no comprovante e no extrato do banco de quem pagou e de quem recebeu. A entrega só é confirmada com o código de 4 números do cliente.</p>
+  <footer><b>Cadernex Labs</b> · CNPJ 70.019.938/0001-39 · cadernex.com.br<br>Pagamentos por Pix processados pela Woovi. Este comprovante não é nota fiscal.</footer></div>`;
+  let w=$("cp-print");if(!w){w=document.createElement("div");w.id="cp-print";document.body.appendChild(w)}
+  w.innerHTML=html;document.body.classList.add("cx-print");
+  const fim=()=>{document.body.classList.remove("cx-print");removeEventListener("afterprint",fim)};addEventListener("afterprint",fim);
+  toast("Escolha \"Salvar como PDF\" na tela de impressão");setTimeout(()=>{try{print()}catch(e){fim()}},300)}
 
 /* lojista: receber pelo app + pedidos */
 /* ---------- chave Pix da loja ---------- */
