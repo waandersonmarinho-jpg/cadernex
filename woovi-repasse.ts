@@ -15,6 +15,17 @@ async function woovi(path: string, init: RequestInit = {}) {
   return { ok: r.ok, status: r.status, b };
 }
 
+// procura o ID do Pix (endToEndId) em qualquer lugar da resposta da Woovi
+function e2eDe(o: any, d = 0): string | null {
+  if (!o || typeof o !== "object" || d > 5) return null;
+  for (const [k, v] of Object.entries(o)) {
+    if (/^endtoendid$/i.test(k) && typeof v === "string" && v) return v;
+  }
+  for (const v of Object.values(o)) { const r = e2eDe(v, d + 1); if (r) return r; }
+  return null;
+}
+const mascChave = (v: string) => { const s = String(v || ""); return /^\d{11}$/.test(s) ? `***.${s.slice(3, 6)}.${s.slice(6, 9)}-**` : s.length <= 6 ? s.slice(0, 1) + "***" : s.slice(0, 3) + "***" + s.slice(-3); };
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: true });
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -56,7 +67,7 @@ Deno.serve(async (req) => {
         if (!cr.ok) console.error("woovi-repasse credito", cr.status, JSON.stringify(cr.b));
         else {
           const w = await woovi(`/subaccount/${encodeURIComponent(chave)}/withdraw`, { method: "POST", body: JSON.stringify({ value: valor }) });
-          if (w.ok) st = "enviado";
+          if (w.ok) { st = "enviado"; const u = await admin.from("pagamentos").update({ repasse_e2e: e2eDe(w.b) }).eq("corrida_id", corrida_id).like("correlation_id", "cxa-%"); if (u.error) console.error("repasse_e2e", u.error.message); }
           else { console.error("woovi-repasse saque", w.status, JSON.stringify(w.b)); st = "erro_saque"; }
         }
       }
