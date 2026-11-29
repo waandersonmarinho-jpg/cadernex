@@ -12,7 +12,8 @@ const so=v=>String(v||"").replace(/\D/g,"");
 const ehLoja=()=>!!(perfil&&perfil.loja&&String(perfil.loja_nome||"").trim());
 const aberta=()=>perfil.loja_aberta!==false;
 const fotoUrl=(loja,p)=>p.foto_v?`${CFG.SUPABASE_URL}/storage/v1/object/public/produtos/${loja}/${p.id}.jpg?v=${p.foto_v}`:"";
-const linkDa=id=>`${SITE}?loja=${id===uid&&perfil.loja_slug?perfil.loja_slug:id}`;
+// link curto da loja: cadernex.com.br/l/<nome>/ — mostra a foto de capa e o nome na prévia do WhatsApp
+const linkDa=id=>`${SITE}l/${id===uid&&perfil.loja_slug?perfil.loja_slug:id}/`;
 const imgLoja=(id,tipo,v)=>v?`${CFG.SUPABASE_URL}/storage/v1/object/public/produtos/${id}/${tipo}.jpg?v=${v}`:"";
 const iniciais=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
 const logoHtml=(id,nome,v,cls)=>v?`<img class="${cls}" src="${esc(imgLoja(id,"logo",v))}" alt="" loading="lazy">`:`<span class="${cls} dl-ini">${esc(iniciais(nome))}</span>`;
@@ -132,8 +133,9 @@ function admRender(){
   </div>
   <div class="card stack">
     <div><div class="eyebrow">A cara da sua loja</div><h2 style="margin:2px 0 0">Logo, capa e endereço</h2></div>
-    <div class="dl-capa-ed" data-dlimg="capa" role="button" tabindex="0" aria-label="Trocar a capa">${perfil.loja_capa_v?`<img src="${esc(imgLoja(uid,"capa",perfil.loja_capa_v))}" alt="">`:`<span>${IC.foto}<b>Foto de capa</b><small>a fachada, o balcão ou seu prato mais bonito</small></span>`}
+    <div class="dl-capa-ed" data-dlimg="capa" role="button" tabindex="0" aria-label="Trocar a capa">${perfil.loja_capa_v?`<img src="${esc(imgLoja(uid,"capa",perfil.loja_capa_v))}" alt="">`:`<span>${IC.foto}<b>Foto de capa</b><small>use a foto da frente da loja: ela aparece quando você manda o link</small></span>`}
       <button class="dl-logo-ed" type="button" data-dlimg="logo" aria-label="Trocar o logo">${logoHtml(uid,perfil.loja_nome,perfil.loja_logo_v,"dl-logo")}<em>Logo</em></button></div>
+    <small class="hint" style="margin:-4px 0 0">📸 A foto de capa aparece quando você manda o link da loja no WhatsApp. Use a foto da frente da loja. Ela pode levar até 30 minutos para aparecer.</small>
     <input type="file" id="dl-file3" accept="image/*" hidden>
     <label>Endereço da loja<input id="dl-lend" maxlength="140" placeholder="Rua, número, quadra e lote" value="${esc(perfil.loja_end||"")}"></label>
     <button class="btn ghost full" type="button" data-dlend>${perfil.loja_lat!=null?"Atualizar endereço":"Salvar endereço"}</button>
