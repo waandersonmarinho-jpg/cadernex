@@ -730,6 +730,11 @@ span.dl-lj-logo{font-weight:800;color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.promo-l::before,.promo-l::after{animation:none}}
 .dl-entr>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;position:relative;isolation:isolate;cursor:pointer;margin:4px 0 2px;padding:9px 16px;border-radius:999px;border:1px solid rgba(59,130,246,.45);font-weight:700;font-size:14px;color:var(--fg)}
 .dl-entr>summary::-webkit-details-marker{display:none}
+.mp-dobra{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;padding:0;color:var(--fg);text-align:left;cursor:pointer;font:inherit}
+.mp-dobra>span:first-child{display:flex;flex-direction:column;gap:2px}.mp-dobra .mp-tit{font-family:var(--display);font-size:24px;line-height:1.1}
+.mp-sv{width:12px;height:12px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 6px 6px 0;transition:transform .2s}
+.mp-dobra[aria-expanded="true"] .mp-sv{transform:rotate(-135deg);margin:6px 6px 0 0}
+#adm-mp-corpo{margin-top:8px}
 .dl-entr>summary::after{content:"▾";font-size:12px;transition:transform .2s}.dl-entr[open]>summary::after{transform:rotate(180deg)}
 .dl-entr>summary::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2.5px;pointer-events:none;
   background:conic-gradient(from var(--hxa),transparent 0deg 200deg,rgba(59,130,246,.35) 250deg,#3b82f6 300deg,#bfdbfe 325deg,#3b82f6 340deg,transparent 360deg);
@@ -1613,7 +1618,7 @@ html:not([data-app]) #au-entrar .inst-box{display:none!important}
         <button class="link" type="button" id="sd-atual" style="align-self:center">Atualizar lista</button></div></div>
       <div class="card stack" id="pma-card" hidden><button type="button" class="cad-h" id="pma-abre" aria-expanded="false" aria-controls="pma-corpo"><span class="cad-ht"><h2>Promotores</h2><span id="pma-res"></span></span><svg class="cad-seta" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="stack" id="pma-corpo" hidden><p class="hint" style="margin:0">Os promotores pedem o saque uma vez por semana. Faça o Pix pelo seu banco e toque em “Já fiz o Pix”.</p><div class="stack" id="pma-lista" style="gap:8px"></div><button class="link" type="button" id="pma-atual" style="align-self:center">Atualizar lista</button></div></div>
-      <div class="card" id="adm-mp" hidden><div class="eyebrow">Financeiro</div><h2 style="margin:2px 0 0">Ganhos do Cadernex</h2><p class="hint" style="margin:4px 0 12px">Cada Pix pago pelo app: corridas, fretes e pedidos do delivery.</p><div class="stack" id="adm-mp-lista" style="gap:6px"></div></div>
+      <div class="card" id="adm-mp" hidden><button class="mp-dobra" type="button" id="adm-mp-tg" aria-expanded="false" aria-controls="adm-mp-corpo"><span><span class="eyebrow">Financeiro</span><b class="mp-tit">Ganhos do Cadernex</b></span><span class="mp-sv" aria-hidden="true"></span></button><div id="adm-mp-corpo" hidden><p class="hint" style="margin:4px 0 12px">Cada Pix pago pelo app: corridas, fretes e pedidos do delivery.</p><div class="stack" id="adm-mp-lista" style="gap:6px"></div></div></div>
       <div class="card" id="adm-card" hidden><h2>Moderação</h2><p class="hint" style="margin:4px 0 10px">Contas bloqueadas por 3 relatos, esperando sua análise.</p><div class="stack" id="adm-lista"></div></div>
       <button class="card maisbtn inst-box" type="button" data-instalar hidden><b>Baixar o app</b><span>Coloque o Cadernex na tela do celular, como um app</span></button>
       <button class="card maisbtn" type="button" data-go="config"><b>Configurações</b><span>Sua conta, modo claro ou escuro, trocar senha e sair</span></button>

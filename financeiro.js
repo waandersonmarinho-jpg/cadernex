@@ -71,3 +71,10 @@ document.addEventListener("click",e=>{
 });
 window.cxFinLoad=carregar;
 })();
+
+/* minimizar o card "Ganhos do Cadernex" (começa fechado; lembra a escolha neste aparelho) */
+(()=>{const tg=document.getElementById("adm-mp-tg"),cp=document.getElementById("adm-mp-corpo");if(!tg||!cp)return;
+  const set=ab=>{cp.hidden=!ab;tg.setAttribute("aria-expanded",ab?"true":"false");try{localStorage.setItem("cx-fin-aberto",ab?"1":"0")}catch(e){}};
+  let ab=false;try{ab=localStorage.getItem("cx-fin-aberto")==="1"}catch(e){}
+  cp.hidden=!ab;tg.setAttribute("aria-expanded",ab?"true":"false");
+  tg.addEventListener("click",()=>set(cp.hidden))})();
