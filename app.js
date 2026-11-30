@@ -85,7 +85,7 @@ window.auAba=auAba;
 document.addEventListener("click",ev=>{if(ev.target.closest("#s-auth [data-vtlista]")){if(window.cxVitrineLista)cxVitrineLista();return}
   const a=ev.target.closest("#s-auth [data-aba],.hd-entrar");if(a){auAba(a.dataset.aba);if(a.dataset.aba==="entrar"&&modo!=="entrar")setModo("entrar");return}
   const c=ev.target.closest("#s-auth [data-cta]");if(!c)return;
-  $("a-tipo").querySelectorAll("[data-tipo]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tipo===c.dataset.cta));setModo("criar");setTimeout(()=>{try{$("a-nome").focus({preventScroll:true})}catch(x){}},350)});
+  $("a-tipo").querySelectorAll("[data-tipo]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tipo===(c.dataset.cta==="enviar"?"comprar":c.dataset.cta)));setModo("criar");setTimeout(()=>{try{$("a-nome").focus({preventScroll:true})}catch(x){}},350)});
 {let ab="inicio";try{ab=sessionStorage.getItem("cx-aba")||ab}catch(x){}if(location.search||/pedir|entrar/.test(location.hash))ab="entrar";auAba(ab)}
 {const car=$("hx-car");if(car){const tr=car.querySelector(".hx-trilho"),ds=[...car.querySelectorAll(".hx-dots button")];let i=0,t=null;
   const vai=n=>{i=(n+ds.length)%ds.length;tr.scrollTo({left:tr.clientWidth*i+10*i,behavior:"smooth"})};
@@ -97,7 +97,7 @@ document.addEventListener("click",ev=>{if(ev.target.closest("#s-auth [data-vtlis
 function setModo(m){if(m==="criar")auAba("entrar");modo=m;$("a-nome-w").hidden=m!=="criar";$("a-tipo-w").hidden=m!=="criar";$("a-title").textContent=m==="criar"?"Criar conta":"Entrar";
   $("a-btn").textContent=m==="criar"?"Criar minha conta":"Entrar";$("a-swap").textContent=m==="criar"?"Já tenho conta":"Não tenho conta ainda";$("a-msg").textContent=""}
 $("a-tipo").addEventListener("click",e=>{const b=e.target.closest("[data-tipo]");if(!b)return;$("a-tipo").querySelectorAll("[data-tipo]").forEach(x=>x.setAttribute("aria-checked",x===b))});
-if(/pedir/.test(location.hash)){$("a-tipo").querySelectorAll("[data-tipo]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tipo==="enviar"));document.querySelector("#s-auth .lead").textContent="Peça entregas rápidas com entregadores da sua região.";setTimeout(()=>setModo("criar"),0)}
+if(/pedir/.test(location.hash)){$("a-tipo").querySelectorAll("[data-tipo]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tipo==="comprar"));document.querySelector("#s-auth .lead").textContent="Peça entregas rápidas com entregadores da sua região.";setTimeout(()=>setModo("criar"),0)}
 $("a-swap").onclick=()=>setModo(modo==="criar"?"entrar":"criar");
 {const lj=$("lj-criar");if(lj)lj.onclick=()=>{$("a-tipo").querySelectorAll("[data-tipo]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tipo==="cliente"));setModo("criar");setTimeout(()=>{try{$("a-nome").focus({preventScroll:true})}catch(e){}},400)}}
 $("a-reset").onclick=async()=>{const email=$("a-email").value.trim();if(!email){$("a-msg").textContent="Digite seu e-mail acima e toque de novo.";return}

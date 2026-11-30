@@ -349,6 +349,9 @@ body.cli #timerCard,body.cli #hojeCard{display:none}
 .dmap{height:220px;border-radius:10px;overflow:hidden;background:var(--line)}
 #co-dmap{height:min(62vh,560px);min-height:320px;position:relative}
 .rfull{position:absolute;z-index:1000;top:10px;right:10px;border:0;border-radius:10px;padding:8px 12px;font:700 13px var(--body,inherit);background:var(--surface);color:var(--fg);box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer}
+#co-dmap{position:relative}.dmap-rot{position:absolute;transition:transform .35s ease-out;will-change:transform}
+.dmap-rot .leaflet-marker-icon>*{transform:rotate(var(--mrot,0deg));transition:transform .35s ease-out}
+.rfull.rgira{top:10px;left:10px;right:auto}
 #co-dmap-w.cheio{position:fixed;inset:0;z-index:3000;background:var(--bg);padding:0;margin:0;display:flex;flex-direction:column}
 #co-dmap-w.cheio #co-dmap{flex:1;height:auto;min-height:0;border-radius:0}
 #co-dmap-w.cheio #co-dtxt{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
@@ -1039,7 +1042,6 @@ html:not([data-app]) #au-entrar .inst-box{display:none!important}
             <button type="button" role="radio" data-tipo="entregador" aria-checked="true"><b>Rodar</b><span>Sou entregador de bike, moto ou carro de frete</span></button>
             <button type="button" role="radio" data-tipo="cliente" aria-checked="false"><b>Lojista · Delivery</b><span>Vendo pelo delivery da minha loja</span></button>
             <button type="button" role="radio" data-tipo="comprar" aria-checked="false"><b>Cliente · Delivery</b><span>Peço comida e produtos das lojas daqui</span></button>
-            <button type="button" role="radio" data-tipo="enviar" aria-checked="false"><b>Enviar</b><span>Mando documentos, encomendas e fretes</span></button>
             <button type="button" role="radio" data-tipo="promotor" aria-checked="false" class="tipo-largo"><b>Promover</b><span>Cadastro lojas no Cadernex, em qualquer cidade, e ganho 2% da taxa delas por 24 meses a partir da 2ª entrega, com saque toda semana no Pix</span></button></div></div>
           <label id="a-nome-w" hidden>Seu nome<input type="text" id="a-nome" autocomplete="name" placeholder="como quer ser chamado"></label>
           <label>E-mail<input type="email" id="a-email" autocomplete="email" required></label>
