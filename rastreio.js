@@ -245,7 +245,7 @@ async function rotLiga(on,auto){const r=dRot;
     r.on=true;r.ev="ondeviceorientationabsolute" in window?"deviceorientationabsolute":"deviceorientation";addEventListener(r.ev,rotOri);
     if(!auto)toast("Mapa girando com a sua direção 🧭")}
   else{r.on=false;r.bus=false;if(r.ev)removeEventListener(r.ev,rotOri);r.ang=0;if(r.inn){r.inn.style.transform="rotate(0deg)";r.inn.style.setProperty("--mrot","0deg")}}
-  try{localStorage.setItem("cx-mapa-gira",r.on?"1":"0")}catch(e){}rotBotao();
+  try{localStorage.setItem("cx-mapa-gira2",r.on?"1":"0")}catch(e){}rotBotao();
   if(r.hd!=null&&r.on)rotPara(r.hd);if(dEu&&dMapEnt&&(!dSeg||dSeg.livre()))navVer(L.latLng(dEu.lat,dEu.lng),dMapEnt.getZoom())}
 function dispDesligar(){const w=$("co-dmap-w");if(w&&w.classList.contains("cheio")){w.classList.remove("cheio");document.body.style.overflow="";const b=w.querySelector(".rfull");if(b){b.innerHTML=SVG_CHEIA;b.setAttribute("aria-label","Tela cheia")}}if(dWatch!=null)navigator.geolocation.clearWatch(dWatch);dWatch=null;dEu=null;dEnviado=null;dCentrou=false}
 function pintarDisp(){
@@ -269,7 +269,7 @@ function pintarDisp(){
         const rb=document.createElement("button");rb.type="button";rb.className="rbtn rgira";rb.innerHTML=SVG_BUS;el.appendChild(rb);dRot.btn=rb;
         if(L.DomEvent){L.DomEvent.disableClickPropagation(rb);L.DomEvent.disableScrollPropagation(rb)}
         rb.addEventListener("click",()=>rotLiga(!dRot.on));rotBotao();
-        let pref=true;try{pref=localStorage.getItem("cx-mapa-gira")!=="0"}catch(e){}if(pref)rotLiga(true,true)}else{rotTam();dMapEnt.invalidateSize()}
+        let pref=true;try{pref=localStorage.getItem("cx-mapa-gira2")!=="0"}catch(e){}if(pref)rotLiga(true,true)}else{rotTam();dMapEnt.invalidateSize()}
       if(dMarkEnt&&dMarkVei!==ic){dMarkEnt.remove();dMarkEnt=null}
       if(!dMarkEnt){dMarkEnt=L.marker(ll,{icon:L.divIcon({className:"rpin mot on",html:`<i class="rseta" aria-hidden="true"></i><span>${ic}</span>`,iconSize:[26,26],iconAnchor:[13,13]}),title:"Você",zIndexOffset:1000}).addTo(dMapEnt);dMarkVei=ic;
         const me=dMarkEnt.getElement();if(me)me.classList.add("suave");
