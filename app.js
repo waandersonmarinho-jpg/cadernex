@@ -255,5 +255,13 @@ $("fCfg").onsubmit=e=>{e.preventDefault();safe(()=>savePerfil({meta:num($("c-met
 /* volta a sincronizar quando o app volta pra tela (ex.: usou em outro celular) */
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid)loadAll()});
 
-if("serviceWorker" in navigator){const tinha=!!navigator.serviceWorker.controller;let rec=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(tinha&&!rec&&!document.querySelector("input:focus,textarea:focus")){rec=true;location.reload()}});navigator.serviceWorker.register("sw.js").catch(()=>{})}
+if("serviceWorker" in navigator){const tinha=!!navigator.serviceWorker.controller;let rec=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(tinha&&!rec&&!document.querySelector("input:focus,textarea:focus")){rec=true;location.reload()}});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+  const busca=()=>{try{reg.update().catch(()=>{})}catch(e){}};busca();setInterval(busca,30*60e3);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")busca()})}).catch(()=>{});
+  // celular preso numa versão velha (tela de uma versão com código de outra): apaga a memória do app e recarrega, no máximo 1x por hora
+  try{caches.keys().then(k=>{const vs=k.filter(x=>/^cadernex-v\d+$/.test(x));if(vs.length>1){const mx=Math.max(...vs.map(x=>+x.slice(10)));vs.filter(x=>+x.slice(10)<mx).forEach(x=>caches.delete(x))}})}catch(e){}
+  window.addEventListener("error",ev=>{const m=String(ev.message||"");if(!/Cannot set properties of null|Cannot read properties of null|is not defined/.test(m)||performance.now()>20000)return;
+    let ult=0;try{ult=+localStorage.getItem("cx-limpou")||0}catch(e){}if(Date.now()-ult<3600e3)return;
+    try{localStorage.setItem("cx-limpou",String(Date.now()))}catch(e){}
+    Promise.all([caches.keys().then(k=>Promise.all(k.filter(x=>/^cadernex-v/.test(x)).map(x=>caches.delete(x)))),navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.update().catch(()=>{}))))]).finally(()=>location.reload())})}
 boot();

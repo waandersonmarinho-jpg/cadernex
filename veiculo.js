@@ -1,5 +1,6 @@
 /* Cadernex — veículo do entregador/freteiro: foto (pasta privada), placa e "já fica disponível" no cadastro */
 (function(){
+if(typeof VEIC==="undefined")return; // corridas.js não carregou (internet caiu no meio): não quebra o resto
 const BK="veiculos",CODES=Object.keys(VEIC);
 let tenho={},thumbs={},placas={},carregou=false,ddArquivo=null;
 const ehEnt=()=>typeof perfil!=="undefined"&&perfil.tipo!=="cliente";

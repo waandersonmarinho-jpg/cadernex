@@ -2,7 +2,7 @@
    (sem dados pessoais) para o moderador ver em Mais → Saúde do app. Carrega antes de tudo. */
 (function(){
 const MAX=8,vistos=new Set(),fila=[];let enviados=0,versao="",enviando=false;
-try{caches.keys().then(k=>{const v=k.find(x=>/^cadernex-v\d+$/.test(x));if(v)versao=v.replace("cadernex-","")}).catch(()=>{})}catch(e){}
+try{caches.keys().then(k=>{const vs=k.filter(x=>/^cadernex-v\d+$/.test(x)).map(x=>+x.slice(10));if(vs.length)versao="v"+Math.max(...vs)+(vs.length>1?` (+${vs.length-1} velha)`:"")}).catch(()=>{})}catch(e){}
 const cliente=()=>{try{return typeof sb!=="undefined"&&sb?sb:null}catch(e){return null}};
 const tela=()=>{const v=[...document.querySelectorAll("section.view")].find(s=>!s.hidden&&s.offsetParent!==null);return v?v.id.replace(/^v-/,""):"login"};
 const corta=(s,n)=>String(s||"").replace(/https?:\/\/[^\s)]*\//g,"").slice(0,n); // tira o endereço do site, fica só o arquivo
