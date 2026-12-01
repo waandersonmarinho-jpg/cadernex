@@ -38,5 +38,14 @@
       const d=await r.json();if(d.routes&&d.routes[0])return d.routes[0].distance}catch(e){}
     return null;
   }
-  window.cxGeo={busca,ponto,rotaMetros};
+  // endereço de um ponto (rua, número, bairro), ou null
+  async function endereco(lat,lng){
+    const fmt=(rua,num,bairro,cidade)=>({rua:rua||"",num:num||"",bairro:bairro||"",cidade:cidade||""});
+    if(KEY){try{const r=await prazo(`https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lng}&format=json&lang=pt&apiKey=${KEY}`);
+      if(r.ok){const x=((await r.json()).results||[])[0];if(x&&(x.street||x.suburb))return fmt(x.street,x.housenumber,x.suburb||x.district||x.neighbourhood,x.city)}}catch(e){}}
+    try{const r=await prazo(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${lat}&lon=${lng}`);
+      const a=(await r.json()).address||{};if(a.road||a.suburb)return fmt(a.road,a.house_number,a.suburb||a.neighbourhood||a.city_district,a.city||a.town)}catch(e){}
+    return null;
+  }
+  window.cxGeo={busca,ponto,rotaMetros,endereco};
 })();

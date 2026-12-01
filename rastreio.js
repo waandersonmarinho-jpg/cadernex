@@ -70,12 +70,26 @@ function seguidor(el,voltar,rot){
   st.livre=()=>{if(st.em&&Date.now()-st.em>PAUSA){st.em=0;b.hidden=true}return!st.em};
   return st;
 }
+/* ---------- tipos de mapa: padrão, relevo e satélite (a escolha fica salva neste celular) ---------- */
+function camadas(map){
+  const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  const rel=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,subdomains:"abc",attribution:'© OpenStreetMap · relevo © <a href="https://opentopomap.org">OpenTopoMap</a>'});
+  const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagens © Esri"});
+  const tipos={"🗺️ Mapa":osm,"⛰️ Relevo":rel,"🛰️ Satélite":sat};let esc="🗺️ Mapa";try{const v=localStorage.getItem("cx-mapa-tipo");if(v&&tipos[v])esc=v}catch(e){}
+  tipos[esc].addTo(map);const el=map.getContainer();el.classList.toggle("map-natural",esc!=="🗺️ Mapa");
+  const ctl=L.control.layers(tipos,null,{position:"bottomleft",collapsed:true}).addTo(map);
+  // mapa que gira: os controles ficam fora da parte que gira (senão somem nos cantos)
+  const fora=el.classList.contains("dmap-rot")?el.parentElement:null;
+  if(fora){const c=ctl.getContainer();c.classList.add("ctl-fora","ctl-camadas");fora.appendChild(c);
+    if(map.attributionControl){const a=map.attributionControl.getContainer();a.classList.add("ctl-fora","ctl-atrib");fora.appendChild(a)}}
+  map.on("baselayerchange",e=>{el.classList.toggle("map-natural",e.name!=="🗺️ Mapa");try{localStorage.setItem("cx-mapa-tipo",e.name)}catch(x){}});
+}
 function montaMapa(el,c){
   const id=c.id;
   if(mapas[id]){if(mapas[id].el!==el){el.replaceWith(mapas[id].el);mapas[id].map.invalidateSize()}return mapas[id]}
   if(!window.L){leaflet().then(()=>pintar()).catch(()=>{el.innerHTML=`<p class="hint" style="margin:8px">Não deu pra carregar o mapa. Verifique a internet.</p>`});return null}
   const map=L.map(el,{zoomControl:false,attributionControl:true}).setView([-14.235,-51.925],4); // Brasil (o mapa centraliza na pessoa quando tem a posição)
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  camadas(map);
   const m={el,map,ent:null,pts:L.layerGroup().addTo(map)};
   m.seg=seguidor(el,()=>{const cc=minhas.find(x=>x.id===id);if(cc)atualizaMapa(m,cc)});
   const d=dets[id];
@@ -144,13 +158,16 @@ document.addEventListener("click",e=>{
 const GRADE=0.004,arred=x=>+(Math.round(x/GRADE)*GRADE).toFixed(3),GYN=[-16.6869,-49.2648];
 let dWatch=null,dEu=null,dEnviado=null,dNegado=false,dMapEnt=null,dMarkEnt=null,dMarkVei=null,dCentrou=false,dSeg=null,dMapCli=null,dMarksCli=[],dKey="";
 function novoMapa(el,ll,z){const map=L.map(el,{zoomControl:false}).setView(ll,z);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  camadas(map);
   setTimeout(()=>map.invalidateSize(),60);return map}
 function dispLigar(){
   if(dWatch!=null||dNegado||!navigator.geolocation)return;
   dWatch=navigator.geolocation.watchPosition(async p=>{
     if(dWatch==null)return; // o GPS já foi desligado: ignora a última posição que chegou atrasada
-    const eu={lat:p.coords.latitude,lng:p.coords.longitude,prec:Math.round(p.coords.accuracy||0)};dEu=eu;pintarDisp();
+    const eu={lat:p.coords.latitude,lng:p.coords.longitude,prec:Math.round(p.coords.accuracy||0)};dEu=eu;
+    // sem bússola: usa a direção do GPS quando está andando (> ~5 km/h)
+    if(dRot.on&&!dRot.bus&&p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>1.4)rotPara(p.coords.heading);
+    pintarDisp();
     if(dWatch==null||!uid)return;
     const la=arred(eu.lat),ln=arred(eu.lng);
     if(dEnviado&&dEnviado.lat===la&&dEnviado.lng===ln)return; // só manda quando muda de quadra (~400 m)
@@ -158,6 +175,32 @@ function dispLigar(){
   },e=>{if(e.code===1){dNegado=true;dispDesligar();pintarDisp()}},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
 }
 let dAuto=false;
+/* ---------- endereço onde o entregador está (barra embaixo do mapa, tipo app de navegação) ---------- */
+const dEnd={lat:null,lng:null,em:0,busy:false,txt:"",bar:null};
+function endAtualiza(el,eu){
+  if(!dEnd.bar||!el.contains(dEnd.bar)){const b=document.createElement("div");b.className="rend";b.innerHTML=`<span class="rend-p" aria-hidden="true"></span><div><b>Localizando endereço…</b><small></small></div>`;el.appendChild(b);dEnd.bar=b;
+    if(window.L&&L.DomEvent){L.DomEvent.disableClickPropagation(b);L.DomEvent.disableScrollPropagation(b)}}
+  const longe=dEnd.lat==null||metros(dEnd.lat,dEnd.lng,eu.lat,eu.lng)>60;
+  if(dEnd.busy||!longe||Date.now()-dEnd.em<15000||!window.cxGeo||!cxGeo.endereco)return;
+  dEnd.busy=true;dEnd.em=Date.now();
+  cxGeo.endereco(eu.lat,eu.lng).then(a=>{dEnd.busy=false;if(!a)return;dEnd.lat=eu.lat;dEnd.lng=eu.lng;
+    const b=dEnd.bar;if(!b)return;b.querySelector("b").textContent=a.rua?(a.rua+(a.num?", "+a.num:"")):(a.bairro||"Endereço não encontrado");
+    b.querySelector("small").textContent=[a.rua?a.bairro:"",a.cidade].filter(Boolean).join(" · ")}).catch(()=>{dEnd.busy=false})}
+/* ---------- girar o mapa com a direção: bússola do celular, ou o GPS quando está andando ---------- */
+const dRot={on:false,bus:false,ang:0,inn:null,el:null,btn:null,ev:null};
+function rotTam(){const r=dRot,el=r.el,inn=r.inn;if(!el||!inn)return;const w=el.clientWidth,h=el.clientHeight,d=Math.ceil(Math.hypot(w,h))+4;
+  inn.style.width=inn.style.height=d+"px";inn.style.left=Math.round((w-d)/2)+"px";inn.style.top=Math.round((h-d)/2)+"px"}
+function rotBotao(){if(dRot.btn)dRot.btn.textContent=dRot.on?"🧭 Norte pra cima":"🧭 Girar com a direção"}
+function rotPara(h){if(h==null||isNaN(h))return;const r=dRot;let alvo=-h;let d=((alvo-r.ang)%360+540)%360-180;if(Math.abs(d)<2)return;r.ang+=d;
+  if(r.inn){r.inn.style.transform=`rotate(${r.ang}deg)`;r.inn.style.setProperty("--mrot",`${-r.ang}deg`)}}
+function rotOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;dRot.bus=true;rotPara((h+so+360)%360)}
+async function rotLiga(on,auto){const r=dRot;
+  if(on){try{if(!auto&&typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){const ok=await DeviceOrientationEvent.requestPermission();if(ok!=="granted")toast("Sem a bússola: o mapa gira pelo GPS quando você estiver andando")}}catch(e){}
+    r.on=true;r.ev="ondeviceorientationabsolute" in window?"deviceorientationabsolute":"deviceorientation";addEventListener(r.ev,rotOri);
+    if(!auto)toast("Mapa girando com a sua direção 🧭")}
+  else{r.on=false;r.bus=false;if(r.ev)removeEventListener(r.ev,rotOri);r.ang=0;if(r.inn){r.inn.style.transform="rotate(0deg)";r.inn.style.setProperty("--mrot","0deg")}}
+  try{localStorage.setItem("cx-mapa-gira",r.on?"1":"0")}catch(e){}rotBotao()}
 function dispDesligar(){const w=$("co-dmap-w");if(w&&w.classList.contains("cheio")){w.classList.remove("cheio");document.body.style.overflow="";const b=w.querySelector(".rfull");if(b)b.textContent="⤢ Tela cheia"}if(dWatch!=null)navigator.geolocation.clearWatch(dWatch);dWatch=null;dEu=null;dEnviado=null;dCentrou=false}
 function pintarDisp(){
   if(typeof meuDisp!=="function")return;
@@ -170,15 +213,22 @@ function pintarDisp(){
     else if(!window.L){leaflet().then(pintarDisp).catch(()=>{tx.textContent="Não deu pra carregar o mapa. Verifique a internet."});}
     else{el.hidden=false;const ll=[dEu.lat,dEu.lng],ic=icV(md.veiculo);
       if(!el.offsetWidth)return; // tela não visível ainda
-      if(!dMapEnt){dMapEnt=novoMapa(el,ll,16);dSeg=seguidor(el,()=>{if(dEu&&dMapEnt)dMapEnt.setView([dEu.lat,dEu.lng],Math.max(dMapEnt.getZoom(),15))},"◎ Centralizar em mim");dSeg.el=el;
+      if(!dMapEnt){const inn=document.createElement("div");inn.className="dmap-rot";el.appendChild(inn);dRot.inn=inn;dRot.el=el;rotTam();
+        dMapEnt=novoMapa(inn,ll,16);dSeg=seguidor(el,()=>{if(dEu&&dMapEnt)dMapEnt.setView([dEu.lat,dEu.lng],Math.max(dMapEnt.getZoom(),15))},"◎ Centralizar em mim");dSeg.el=el;
         const fb=document.createElement("button");fb.type="button";fb.className="rfull";fb.textContent="⤢ Tela cheia";el.appendChild(fb);
         if(L.DomEvent){L.DomEvent.disableClickPropagation(fb);L.DomEvent.disableScrollPropagation(fb)}
         fb.addEventListener("click",()=>{const on=w.classList.toggle("cheio");fb.textContent=on?"✕ Fechar":"⤢ Tela cheia";document.body.style.overflow=on?"hidden":"";
-          setTimeout(()=>{dMapEnt.invalidateSize();if(dEu&&(!dSeg||dSeg.livre()))dMapEnt.setView([dEu.lat,dEu.lng],dMapEnt.getZoom())},60)})}else dMapEnt.invalidateSize();
+          setTimeout(()=>{rotTam();dMapEnt.invalidateSize();if(dEu&&(!dSeg||dSeg.livre()))dMapEnt.setView([dEu.lat,dEu.lng],dMapEnt.getZoom())},60)});
+        // 🧭 girar o mapa com a direção (como o Waze)
+        const rb=document.createElement("button");rb.type="button";rb.className="rfull rgira";el.appendChild(rb);dRot.btn=rb;
+        if(L.DomEvent){L.DomEvent.disableClickPropagation(rb);L.DomEvent.disableScrollPropagation(rb)}
+        rb.addEventListener("click",()=>rotLiga(!dRot.on));rotBotao();
+        let pref=false;try{pref=localStorage.getItem("cx-mapa-gira")==="1"}catch(e){}if(pref)rotLiga(true,true)}else{rotTam();dMapEnt.invalidateSize()}
       if(dMarkEnt&&dMarkVei!==ic){dMarkEnt.remove();dMarkEnt=null}
       if(!dMarkEnt){dMarkEnt=L.marker(ll,{icon:pino(ic,"mot on"),title:"Você"}).addTo(dMapEnt);dMarkVei=ic}else dMarkEnt.setLatLng(ll);
       if(!dSeg||dSeg.livre()){dAuto=true;dMapEnt.setView(ll,dCentrou?dMapEnt.getZoom():16);dAuto=false;dCentrou=true}
-      tx.textContent=`Você está aqui${dEu.prec?` (precisão ~${dEu.prec} m)`:""}. Quem pede vê só uma posição aproximada, de uns 400 m.`}
+      endAtualiza(el,dEu);
+      tx.textContent=`Quem pede vê só uma posição aproximada, de uns 400 m${dEu.prec?` · precisão do GPS ~${dEu.prec} m`:""}.`}
   }else{w.hidden=true;if(dWatch!=null)dispDesligar();}
   // cliente: entregadores disponíveis por perto (posição aproximada)
   const cw=$("pd-dmap-w"),on=(disp||[]).filter(d=>fresco(d)&&d.lat!=null&&d.lng!=null&&d.user_id!==uid&&(pfTipo==="frete")===FRETE_VEIC.includes(d.veiculo));
