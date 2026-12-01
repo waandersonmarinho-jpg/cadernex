@@ -74,7 +74,12 @@ function seguidor(el,voltar,rot){
 function camadas(map){
   const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
   const rel=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,subdomains:"abc",attribution:'© OpenStreetMap · relevo © <a href="https://opentopomap.org">OpenTopoMap</a>'});
-  const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagens © Esri"});
+  // satélite com nome das ruas por cima (híbrido). detectRetina: busca a imagem em mais detalhe nas telas de alta resolução
+  const esri=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
+  const sat=L.layerGroup([
+    L.tileLayer(esri("World_Imagery"),{maxZoom:20,maxNativeZoom:19,detectRetina:true,attribution:"Imagens © Esri"}),
+    L.tileLayer(esri("Reference/World_Transportation"),{maxZoom:20,maxNativeZoom:19,detectRetina:true,pane:"overlayPane"}),
+    L.tileLayer(esri("Reference/World_Boundaries_and_Places"),{maxZoom:20,maxNativeZoom:19,detectRetina:true,pane:"overlayPane"})]);
   const tipos={"🗺️ Mapa":osm,"⛰️ Relevo":rel,"🛰️ Satélite":sat};let esc="🗺️ Mapa";try{const v=localStorage.getItem("cx-mapa-tipo");if(v&&tipos[v])esc=v}catch(e){}
   tipos[esc].addTo(map);const el=map.getContainer();el.classList.toggle("map-natural",esc!=="🗺️ Mapa");
   const ctl=L.control.layers(tipos,null,{position:"bottomleft",collapsed:true}).addTo(map);
@@ -185,7 +190,7 @@ function endAtualiza(el,eu){
   dEnd.busy=true;dEnd.em=Date.now();
   cxGeo.endereco(eu.lat,eu.lng).then(a=>{dEnd.busy=false;if(!a)return;dEnd.lat=eu.lat;dEnd.lng=eu.lng;
     const b=dEnd.bar;if(!b)return;b.querySelector("b").textContent=a.rua?(a.rua+(a.num?", "+a.num:"")):(a.bairro||"Endereço não encontrado");
-    b.querySelector("small").textContent=[a.rua?a.bairro:"",a.cidade].filter(Boolean).join(" · ")}).catch(()=>{dEnd.busy=false})}
+    const ba=a.rua?a.bairro:"",ci=a.cidade&&ba.toLowerCase()!==a.cidade.toLowerCase()?a.cidade:"";b.querySelector("small").textContent=[ba,ci].filter(Boolean).join(" · ")}).catch(()=>{dEnd.busy=false})}
 /* ---------- girar o mapa com a direção: bússola do celular, ou o GPS quando está andando ---------- */
 const dRot={on:false,bus:false,ang:0,inn:null,el:null,btn:null,ev:null};
 function rotTam(){const r=dRot,el=r.el,inn=r.inn;if(!el||!inn)return;const w=el.clientWidth,h=el.clientHeight,d=Math.ceil(Math.hypot(w,h))+4;
