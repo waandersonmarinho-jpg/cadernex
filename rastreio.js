@@ -74,12 +74,12 @@ function seguidor(el,voltar,rot){
 function camadas(map){
   const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
   const rel=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,subdomains:"abc",attribution:'© OpenStreetMap · relevo © <a href="https://opentopomap.org">OpenTopoMap</a>'});
-  // satélite com nome das ruas por cima (híbrido). detectRetina: busca a imagem em mais detalhe nas telas de alta resolução
+  // satélite com nome das ruas por cima (híbrido). Imagem até o zoom 18 (o que existe em Goiânia); acima disso só amplia
   const esri=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
   const sat=L.layerGroup([
-    L.tileLayer(esri("World_Imagery"),{maxZoom:20,maxNativeZoom:19,detectRetina:true,attribution:"Imagens © Esri"}),
-    L.tileLayer(esri("Reference/World_Transportation"),{maxZoom:20,maxNativeZoom:19,detectRetina:true,pane:"overlayPane"}),
-    L.tileLayer(esri("Reference/World_Boundaries_and_Places"),{maxZoom:20,maxNativeZoom:19,detectRetina:true,pane:"overlayPane"})]);
+    L.tileLayer(esri("World_Imagery"),{maxZoom:20,maxNativeZoom:18,attribution:"Imagens © Esri"}),
+    L.tileLayer(esri("Reference/World_Transportation"),{maxZoom:20,maxNativeZoom:18,pane:"overlayPane"}),
+    L.tileLayer(esri("Reference/World_Boundaries_and_Places"),{maxZoom:20,maxNativeZoom:18,pane:"overlayPane"})]);
   const tipos={"🗺️ Mapa":osm,"⛰️ Relevo":rel,"🛰️ Satélite":sat};let esc="🗺️ Mapa";try{const v=localStorage.getItem("cx-mapa-tipo");if(v&&tipos[v])esc=v}catch(e){}
   tipos[esc].addTo(map);const el=map.getContainer();el.classList.toggle("map-natural",esc!=="🗺️ Mapa");
   const ctl=L.control.layers(tipos,null,{position:"bottomleft",collapsed:true}).addTo(map);
