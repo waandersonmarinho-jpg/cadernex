@@ -133,7 +133,7 @@ $("vt-lista").addEventListener("click",async e=>{const b=e.target.closest("[data
 function tudo(){const on=ehLoja();document.documentElement.classList.toggle("area-loja",on);perfilRender();painelRender();
   // cada um na sua área: a loja não vê a vitrine, o cliente não vê a área da loja
   const v=document.querySelector(".view:not([hidden])")?.id;if(on&&v==="v-lojas")go("loja");if(!on&&v==="v-loja")go("pedir")}
-const _r=corrRender;corrRender=function(){_r();painelRender()};
+if(typeof corrRender==="function"){const _r=corrRender;corrRender=function(){_r();painelRender()}}
 if(typeof go==="function"){const g=go;go=function(v){g(v);if(v==="perfilc")perfilRender();if(v==="loja")painelRender();if(v==="lojas")vitrineLoad()}}
 const _al=window.agendaLoad;window.agendaLoad=async()=>{await _al();tudo();prodLoad();vitrineLoad()};
 if(uid)setTimeout(()=>{tudo();prodLoad();vitrineLoad()},0);

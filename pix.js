@@ -54,7 +54,7 @@ document.addEventListener("click",async e=>{
     try{await navigator.clipboard.writeText(p.chave);c.textContent="Copiado ✓";toast("Chave Pix copiada. Cole no app do seu banco.")}
     catch(err){toast("Copie a chave: "+p.chave)}}
 });
-const _r=corrRender;corrRender=function(){_r();pintar()};
+if(typeof corrRender==="function"){const _r=corrRender;corrRender=function(){_r();pintar()}}
 if(typeof go==="function"){const g=go;go=function(v){g(v);if(v==="config"){cfgRender();meuLoad()}}}
 const _al=window.agendaLoad;window.agendaLoad=async()=>{await _al();meuLoad()};
 if(uid)meuLoad();

@@ -170,8 +170,7 @@ function dispLigar(){
   dWatch=navigator.geolocation.watchPosition(async p=>{
     if(dWatch==null)return; // o GPS já foi desligado: ignora a última posição que chegou atrasada
     const eu={lat:p.coords.latitude,lng:p.coords.longitude,prec:Math.round(p.coords.accuracy||0)};dEu=eu;
-    // sem bússola: usa a direção do GPS quando está andando (> ~5 km/h)
-    if(dRot.on&&!dRot.bus&&p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>1.4)rotPara(p.coords.heading);
+    dirGps(p,eu);
     pintarDisp();
     if(dWatch==null||!uid)return;
     const la=arred(eu.lat),ln=arred(eu.lng);
@@ -191,21 +190,36 @@ function endAtualiza(el,eu){
   cxGeo.endereco(eu.lat,eu.lng).then(a=>{dEnd.busy=false;if(!a)return;dEnd.lat=eu.lat;dEnd.lng=eu.lng;
     const b=dEnd.bar;if(!b)return;b.querySelector("b").textContent=a.rua?(a.rua+(a.num?", "+a.num:"")):(a.bairro||"Endereço não encontrado");
     const ba=a.rua?a.bairro:"",ci=a.cidade&&ba.toLowerCase()!==a.cidade.toLowerCase()?a.cidade:"";b.querySelector("small").textContent=[ba,ci].filter(Boolean).join(" · ")}).catch(()=>{dEnd.busy=false})}
-/* ---------- girar o mapa com a direção: bússola do celular, ou o GPS quando está andando ---------- */
-const dRot={on:false,bus:false,ang:0,inn:null,el:null,btn:null,ev:null};
+/* ---------- girar o mapa com a direção (modo navegação): andando, vale a direção do GPS; parado, a bússola ---------- */
+const dRot={on:false,bus:false,ang:0,inn:null,el:null,btn:null,ev:null,hd:null,gpsEm:0,ult:null};
+const rumo=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return(Math.atan2(y,x)/r+360)%360};
+function dirGps(p,eu){const c=p.coords,r=dRot;let h=null;
+  if(c.heading!=null&&!isNaN(c.heading)&&(c.speed||0)>1.4)h=c.heading;
+  else if(r.ult&&metros(r.ult.lat,r.ult.lng,eu.lat,eu.lng)>=12&&(c.accuracy||99)<30)h=rumo(r.ult.lat,r.ult.lng,eu.lat,eu.lng);
+  if(!r.ult||metros(r.ult.lat,r.ult.lng,eu.lat,eu.lng)>=12)r.ult={lat:eu.lat,lng:eu.lng};
+  if(h==null)return;r.gpsEm=Date.now();dirAplica(h)}
+function dirAplica(h){const r=dRot;r.hd=h;if(dMarkEnt){const e=dMarkEnt.getElement();if(e){e.style.setProperty("--hd",h+"deg");e.classList.add("tem-dir")}}
+  if(r.on)rotPara(h)}
+// mostra o motoqueiro mais pra baixo da tela no modo navegação, pra ver mais da rua à frente
+function navVer(ll,z){const m=dMapEnt;if(!m)return;
+  if(!dRot.on||dRot.hd==null||!dRot.el){m.setView(ll,z,{animate:true});return}
+  const b=(-dRot.ang)*Math.PI/180,off=dRot.el.clientHeight*0.22,pt=m.project(ll,z);
+  m.setView(m.unproject(L.point(pt.x+Math.sin(b)*off,pt.y-Math.cos(b)*off),z),z,{animate:true})}
 function rotTam(){const r=dRot,el=r.el,inn=r.inn;if(!el||!inn)return;const w=el.clientWidth,h=el.clientHeight,d=Math.ceil(Math.hypot(w,h))+4;
   inn.style.width=inn.style.height=d+"px";inn.style.left=Math.round((w-d)/2)+"px";inn.style.top=Math.round((h-d)/2)+"px"}
 function rotBotao(){if(dRot.btn)dRot.btn.textContent=dRot.on?"🧭 Norte pra cima":"🧭 Girar com a direção"}
 function rotPara(h){if(h==null||isNaN(h))return;const r=dRot;let alvo=-h;let d=((alvo-r.ang)%360+540)%360-180;if(Math.abs(d)<2)return;r.ang+=d;
   if(r.inn){r.inn.style.transform=`rotate(${r.ang}deg)`;r.inn.style.setProperty("--mrot",`${-r.ang}deg`)}}
-function rotOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
-  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;dRot.bus=true;rotPara((h+so+360)%360)}
+function rotOri(e){if(Date.now()-dRot.gpsEm<6000)return; // andando: o GPS manda
+  let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;dRot.bus=true;dirAplica((h+so+360)%360)}
 async function rotLiga(on,auto){const r=dRot;
   if(on){try{if(!auto&&typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){const ok=await DeviceOrientationEvent.requestPermission();if(ok!=="granted")toast("Sem a bússola: o mapa gira pelo GPS quando você estiver andando")}}catch(e){}
     r.on=true;r.ev="ondeviceorientationabsolute" in window?"deviceorientationabsolute":"deviceorientation";addEventListener(r.ev,rotOri);
     if(!auto)toast("Mapa girando com a sua direção 🧭")}
   else{r.on=false;r.bus=false;if(r.ev)removeEventListener(r.ev,rotOri);r.ang=0;if(r.inn){r.inn.style.transform="rotate(0deg)";r.inn.style.setProperty("--mrot","0deg")}}
-  try{localStorage.setItem("cx-mapa-gira",r.on?"1":"0")}catch(e){}rotBotao()}
+  try{localStorage.setItem("cx-mapa-gira",r.on?"1":"0")}catch(e){}rotBotao();
+  if(r.hd!=null&&r.on)rotPara(r.hd);if(dEu&&dMapEnt&&(!dSeg||dSeg.livre()))navVer(L.latLng(dEu.lat,dEu.lng),dMapEnt.getZoom())}
 function dispDesligar(){const w=$("co-dmap-w");if(w&&w.classList.contains("cheio")){w.classList.remove("cheio");document.body.style.overflow="";const b=w.querySelector(".rfull");if(b)b.textContent="⤢ Tela cheia"}if(dWatch!=null)navigator.geolocation.clearWatch(dWatch);dWatch=null;dEu=null;dEnviado=null;dCentrou=false}
 function pintarDisp(){
   if(typeof meuDisp!=="function")return;
@@ -219,19 +233,20 @@ function pintarDisp(){
     else{el.hidden=false;const ll=[dEu.lat,dEu.lng],ic=icV(md.veiculo);
       if(!el.offsetWidth)return; // tela não visível ainda
       if(!dMapEnt){const inn=document.createElement("div");inn.className="dmap-rot";el.appendChild(inn);dRot.inn=inn;dRot.el=el;rotTam();
-        dMapEnt=novoMapa(inn,ll,16);dSeg=seguidor(el,()=>{if(dEu&&dMapEnt)dMapEnt.setView([dEu.lat,dEu.lng],Math.max(dMapEnt.getZoom(),15))},"◎ Centralizar em mim");dSeg.el=el;
+        dMapEnt=novoMapa(inn,ll,16);dSeg=seguidor(el,()=>{if(dEu&&dMapEnt)navVer(L.latLng(dEu.lat,dEu.lng),Math.max(dMapEnt.getZoom(),15))},"◎ Centralizar em mim");dSeg.el=el;
         const fb=document.createElement("button");fb.type="button";fb.className="rfull";fb.textContent="⤢ Tela cheia";el.appendChild(fb);
         if(L.DomEvent){L.DomEvent.disableClickPropagation(fb);L.DomEvent.disableScrollPropagation(fb)}
         fb.addEventListener("click",()=>{const on=w.classList.toggle("cheio");fb.textContent=on?"✕ Fechar":"⤢ Tela cheia";document.body.style.overflow=on?"hidden":"";
-          setTimeout(()=>{rotTam();dMapEnt.invalidateSize();if(dEu&&(!dSeg||dSeg.livre()))dMapEnt.setView([dEu.lat,dEu.lng],dMapEnt.getZoom())},60)});
+          setTimeout(()=>{rotTam();dMapEnt.invalidateSize();if(dEu&&(!dSeg||dSeg.livre()))navVer(L.latLng(dEu.lat,dEu.lng),dMapEnt.getZoom())},60)});
         // 🧭 girar o mapa com a direção (como o Waze)
         const rb=document.createElement("button");rb.type="button";rb.className="rfull rgira";el.appendChild(rb);dRot.btn=rb;
         if(L.DomEvent){L.DomEvent.disableClickPropagation(rb);L.DomEvent.disableScrollPropagation(rb)}
         rb.addEventListener("click",()=>rotLiga(!dRot.on));rotBotao();
-        let pref=false;try{pref=localStorage.getItem("cx-mapa-gira")==="1"}catch(e){}if(pref)rotLiga(true,true)}else{rotTam();dMapEnt.invalidateSize()}
+        let pref=true;try{pref=localStorage.getItem("cx-mapa-gira")!=="0"}catch(e){}if(pref)rotLiga(true,true)}else{rotTam();dMapEnt.invalidateSize()}
       if(dMarkEnt&&dMarkVei!==ic){dMarkEnt.remove();dMarkEnt=null}
-      if(!dMarkEnt){dMarkEnt=L.marker(ll,{icon:pino(ic,"mot on"),title:"Você"}).addTo(dMapEnt);dMarkVei=ic}else dMarkEnt.setLatLng(ll);
-      if(!dSeg||dSeg.livre()){dAuto=true;dMapEnt.setView(ll,dCentrou?dMapEnt.getZoom():16);dAuto=false;dCentrou=true}
+      if(!dMarkEnt){dMarkEnt=L.marker(ll,{icon:L.divIcon({className:"rpin mot on",html:`<i class="rseta" aria-hidden="true"></i><span>${ic}</span>`,iconSize:[26,26],iconAnchor:[13,13]}),title:"Você",zIndexOffset:1000}).addTo(dMapEnt);dMarkVei=ic;
+        if(dRot.hd!=null)dirAplica(dRot.hd)}else dMarkEnt.setLatLng(ll);
+      if(!dSeg||dSeg.livre()){dAuto=true;navVer(L.latLng(ll),dCentrou?dMapEnt.getZoom():16);dAuto=false;dCentrou=true}
       endAtualiza(el,dEu);
       tx.textContent=`Quem pede vê só uma posição aproximada, de uns 400 m${dEu.prec?` · precisão do GPS ~${dEu.prec} m`:""}.`}
   }else{w.hidden=true;if(dWatch!=null)dispDesligar();}
@@ -251,11 +266,11 @@ function pintarDisp(){
 if(typeof go==="function"){const g1=go;go=function(v){g1(v);if(v==="pedir"||v==="corridas"||v==="resumo")setTimeout(pintarDisp,30)}}
 
 window.cxMapa={leaflet,novoMapa,pino,metros,kmTxt};
-const _render=corrRender;corrRender=function(){_render();pintar();pintarDisp()};
-const _load=corrLoad;corrLoad=async function(){await _load();carregou=true;
+if(typeof corrRender==="function"){const _render=corrRender;corrRender=function(){_render();pintar();pintarDisp()}}
+if(typeof corrLoad==="function"){const _load=corrLoad;corrLoad=async function(){await _load();carregou=true;
   if(gpsOn&&ativasEnt().length)ligar();else if(gpsOn&&!ativasEnt().length)desligar();
-  posSub();posLoad()};
+  posSub();posLoad()}}
 setInterval(()=>{if(document.querySelector(".gps[data-gps]"))pintar()},15000);
-if(uid&&minhas.length){carregou=true;posSub();posLoad();pintar()}
+if(uid&&typeof minhas!=="undefined"&&minhas.length){carregou=true;posSub();posLoad();pintar()}
 if(uid)pintarDisp();
 })();

@@ -122,8 +122,8 @@ function sub(){if(canal||!sb.channel)return;canal=sb.channel("pagamentos").on("p
 // painel financeiro: financeiro.js
 async function admLoad(){if(window.cxFinLoad)return cxFinLoad()}
 
-const _r=corrRender;corrRender=function(){_r();pintar()};
-const _l=corrLoad;corrLoad=async function(){await _l();dadosLoad();sub()};
+if(typeof corrRender==="function"){const _r=corrRender;corrRender=function(){_r();pintar()}}
+if(typeof corrLoad==="function"){const _l=corrLoad;corrLoad=async function(){await _l();dadosLoad();sub()}}
 if(typeof go==="function"){const g=go;go=function(v){g(v);if(v==="config"){cfgRender();statusLoad()}if(v==="mais")admLoad()}}
 const _al=window.agendaLoad;window.agendaLoad=async()=>{await _al();statusLoad();admLoad()};
 if(uid){statusLoad();setTimeout(()=>{dadosLoad();sub()},0)}
