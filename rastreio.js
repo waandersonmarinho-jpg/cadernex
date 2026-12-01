@@ -235,11 +235,15 @@ function rotTam(){const r=dRot,el=r.el,inn=r.inn;if(!el||!inn)return;const w=el.
   inn.style.width=inn.style.height=d+"px";inn.style.left=Math.round((w-d)/2)+"px";inn.style.top=Math.round((h-d)/2)+"px"}
 function rotBotao(){const b=dRot.btn;if(!b)return;b.classList.toggle("on",dRot.on);const t=dRot.on?"Girando com a direção. Toque pra deixar o norte pra cima":"Norte pra cima. Toque pra girar com a direção";b.setAttribute("aria-label",t);b.title=t;agulha()}
 function agulha(){const g=dRot.btn&&dRot.btn.querySelector(".agulha");if(g)g.style.transform=`rotate(${dRot.ang}deg)`}
-function rotPara(h){if(h==null||isNaN(h))return;const r=dRot;let alvo=-h;let d=((alvo-r.ang)%360+540)%360-180;if(Math.abs(d)<2)return;r.ang+=d;
+function rotPara(h){if(h==null||isNaN(h))return;const r=dRot;let alvo=-h;let d=((alvo-r.ang)%360+540)%360-180;if(Math.abs(d)<4)return;r.ang+=d;
   if(r.inn){r.inn.style.transform=`rotate(${r.ang}deg)`;r.inn.style.setProperty("--mrot",`${-r.ang}deg`)}agulha()}
 function rotOri(e){if(Date.now()-dRot.gpsEm<6000)return; // andando: o GPS manda
   let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
-  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;dRot.bus=true;dirAplica((h+so+360)%360)}
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;h=(h+so+360)%360;
+  // a bússola do celular treme muito: faz a média e só gira o mapa quando muda de verdade (8°), no máximo 3x por segundo
+  const r=dRot,rd=h*Math.PI/180;if(r.bx==null){r.bx=Math.cos(rd);r.by=Math.sin(rd)}else{r.bx+=(Math.cos(rd)-r.bx)*.12;r.by+=(Math.sin(rd)-r.by)*.12}
+  const m=(Math.atan2(r.by,r.bx)*180/Math.PI+360)%360,ag=Date.now();if(ag-(r.busEm||0)<330)return;
+  if(r.hd!=null&&Math.abs(((m-r.hd)%360+540)%360-180)<8)return;r.busEm=ag;r.bus=true;dirAplica(m)}
 async function rotLiga(on,auto){const r=dRot;
   if(on){try{if(!auto&&typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){const ok=await DeviceOrientationEvent.requestPermission();if(ok!=="granted")toast("Sem a bússola: o mapa gira pelo GPS quando você estiver andando")}}catch(e){}
     r.on=true;r.ev="ondeviceorientationabsolute" in window?"deviceorientationabsolute":"deviceorientation";addEventListener(r.ev,rotOri);
