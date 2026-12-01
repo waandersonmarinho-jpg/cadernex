@@ -71,23 +71,49 @@ function seguidor(el,voltar,rot){
   return st;
 }
 /* ---------- tipos de mapa: padrão, relevo e satélite (a escolha fica salva neste celular) ---------- */
+const SVG_CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg>';
+const SVG_CHEIA='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const SVG_X='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const SVG_BUS='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g class="agulha"><path d="M12 2.5l3.6 9.5H8.4z" fill="#e5484d"/><path d="M12 21.5 8.4 12h7.2z" fill="currentColor" opacity=".45"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></g></svg>';
+/* ---------- tipos de mapa: padrão, relevo e satélite (a escolha fica salva neste celular) ---------- */
 function camadas(map){
-  const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-  const rel=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,subdomains:"abc",attribution:'© OpenStreetMap · relevo © <a href="https://opentopomap.org">OpenTopoMap</a>'});
+  map.options.maxZoom=20;
+  const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  const rel=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:17,subdomains:"abc",attribution:'© OpenStreetMap · © <a href="https://opentopomap.org">OpenTopoMap</a>'});
   // satélite com nome das ruas por cima (híbrido). Imagem até o zoom 18 (o que existe em Goiânia); acima disso só amplia
   const esri=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
   const sat=L.layerGroup([
     L.tileLayer(esri("World_Imagery"),{maxZoom:20,maxNativeZoom:18,attribution:"Imagens © Esri"}),
-    L.tileLayer(esri("Reference/World_Transportation"),{maxZoom:20,maxNativeZoom:18,pane:"overlayPane"}),
+    L.tileLayer(esri("Reference/World_Transportation"),{maxZoom:20,maxNativeZoom:18,pane:"overlayPane",opacity:.85}),
     L.tileLayer(esri("Reference/World_Boundaries_and_Places"),{maxZoom:20,maxNativeZoom:18,pane:"overlayPane"})]);
-  const tipos={"🗺️ Mapa":osm,"⛰️ Relevo":rel,"🛰️ Satélite":sat};let esc="🗺️ Mapa";try{const v=localStorage.getItem("cx-mapa-tipo");if(v&&tipos[v])esc=v}catch(e){}
-  tipos[esc].addTo(map);const el=map.getContainer();el.classList.toggle("map-natural",esc!=="🗺️ Mapa");
-  const ctl=L.control.layers(tipos,null,{position:"bottomleft",collapsed:true}).addTo(map);
+  // miniatura de cada tipo: o pedaço do mapa onde a pessoa está agora
+  const mini=k=>{const c=map.getCenter(),z=Math.min(15,Math.max(11,Math.round(map.getZoom()-1))),n=2**z,x=Math.floor((c.lng+180)/360*n),
+      rd=c.lat*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(rd)+1/Math.cos(rd))/Math.PI)/2*n);
+    return k==="padrao"?`https://tile.openstreetmap.org/${z}/${x}/${y}.png`:k==="relevo"?`https://a.tile.opentopomap.org/${z}/${x}/${y}.png`:esri("World_Imagery").replace("{z}",z).replace("{y}",y).replace("{x}",x)};
+  const tipos={padrao:{n:"Padrão",l:osm},relevo:{n:"Relevo",l:rel},satelite:{n:"Satélite",l:sat}};
+  const antigo={"🗺️ Mapa":"padrao","⛰️ Relevo":"relevo","🛰️ Satélite":"satelite"};
+  let esc="padrao";try{let v=localStorage.getItem("cx-mapa-tipo");v=antigo[v]||v;if(v&&tipos[v])esc=v}catch(e){}
+  const el=map.getContainer();
+  const marca=()=>{el.classList.toggle("map-natural",esc!=="padrao");el.classList.toggle("map-sat",esc==="satelite")};
+  tipos[esc].l.addTo(map);marca();
+  if(map.attributionControl)map.attributionControl.setPrefix(false);
+  const Ctl=L.Control.extend({options:{position:"bottomleft"},onAdd(){
+    const w=L.DomUtil.create("div","rcam");
+    w.innerHTML=`<button type="button" class="rbtn rcam-b" aria-label="Tipo de mapa" aria-expanded="false">${SVG_CAM}</button><div class="rcam-p" hidden><b>Tipo de mapa</b><div class="rcam-l"></div></div>`;
+    const b=w.querySelector(".rcam-b"),pn=w.querySelector(".rcam-p"),li=w.querySelector(".rcam-l");
+    const fecha=()=>{pn.hidden=true;b.setAttribute("aria-expanded","false");document.removeEventListener("pointerdown",fora,true)};
+    const fora=e=>{if(!w.contains(e.target))fecha()};
+    const abre=()=>{li.innerHTML=Object.entries(tipos).map(([k,t])=>`<button type="button" class="rcam-o${k===esc?" on":""}" data-t="${k}" aria-pressed="${k===esc}"><span class="rcam-i ${k}"><img alt="" loading="lazy" src="${mini(k)}" onerror="this.remove()"></span>${t.n}</button>`).join("");
+      pn.hidden=false;b.setAttribute("aria-expanded","true");document.addEventListener("pointerdown",fora,true)};
+    b.addEventListener("click",()=>pn.hidden?abre():fecha());
+    li.addEventListener("click",e=>{const o=e.target.closest("[data-t]");if(!o)return;const k=o.dataset.t;
+      if(k!==esc){map.removeLayer(tipos[esc].l);esc=k;tipos[k].l.addTo(map);marca();try{localStorage.setItem("cx-mapa-tipo",k)}catch(x){}}fecha()});
+    L.DomEvent.disableClickPropagation(w);L.DomEvent.disableScrollPropagation(w);return w}});
+  const ctl=new Ctl().addTo(map);
   // mapa que gira: os controles ficam fora da parte que gira (senão somem nos cantos)
   const fora=el.classList.contains("dmap-rot")?el.parentElement:null;
   if(fora){const c=ctl.getContainer();c.classList.add("ctl-fora","ctl-camadas");fora.appendChild(c);
     if(map.attributionControl){const a=map.attributionControl.getContainer();a.classList.add("ctl-fora","ctl-atrib");fora.appendChild(a)}}
-  map.on("baselayerchange",e=>{el.classList.toggle("map-natural",e.name!=="🗺️ Mapa");try{localStorage.setItem("cx-mapa-tipo",e.name)}catch(x){}});
 }
 function montaMapa(el,c){
   const id=c.id;
@@ -105,7 +131,7 @@ function montaMapa(el,c){
 function atualizaMapa(m,c){
   const p=pos[c.id];if(!m)return;
   if(p){const ll=[p.lat,p.lng];
-    if(!m.ent)m.ent=L.marker(ll,{icon:pino(icV(c.ent_veiculo||c.veiculo),"mot"),zIndexOffset:1000,title:"Entregador"}).addTo(m.map);else m.ent.setLatLng(ll);
+    if(!m.ent)m.ent=L.marker(ll,{icon:pino(icV(c.ent_veiculo||c.veiculo),"mot suave"),zIndexOffset:1000,title:"Entregador"}).addTo(m.map);else m.ent.setLatLng(ll);
     if(m.seg.livre()){const d=dets[c.id],alvo=c.status==="aceita"?[d?.coleta_lat,d?.coleta_lng]:[d?.entrega_lat,d?.entrega_lng];
       if(!m.el.offsetWidth)return;m.map.invalidateSize({pan:false});
       const z=m.map.getZoom(),dentro=m.map.getBounds().pad(-0.15).contains(ll);
@@ -178,7 +204,7 @@ function dispLigar(){
     dEnviado={lat:la,lng:ln};await sb.from("disponiveis").update({lat:la,lng:ln}).eq("user_id",uid);
   },e=>{if(e.code===1){dNegado=true;dispDesligar();pintarDisp()}},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
 }
-let dAuto=false;
+let dAuto=false,dPrec=null;
 /* ---------- endereço onde o entregador está (barra embaixo do mapa, tipo app de navegação) ---------- */
 const dEnd={lat:null,lng:null,em:0,busy:false,txt:"",bar:null};
 function endAtualiza(el,eu){
@@ -207,9 +233,10 @@ function navVer(ll,z){const m=dMapEnt;if(!m)return;
   m.setView(m.unproject(L.point(pt.x+Math.sin(b)*off,pt.y-Math.cos(b)*off),z),z,{animate:true})}
 function rotTam(){const r=dRot,el=r.el,inn=r.inn;if(!el||!inn)return;const w=el.clientWidth,h=el.clientHeight,d=Math.ceil(Math.hypot(w,h))+4;
   inn.style.width=inn.style.height=d+"px";inn.style.left=Math.round((w-d)/2)+"px";inn.style.top=Math.round((h-d)/2)+"px"}
-function rotBotao(){if(dRot.btn)dRot.btn.textContent=dRot.on?"🧭 Norte pra cima":"🧭 Girar com a direção"}
+function rotBotao(){const b=dRot.btn;if(!b)return;b.classList.toggle("on",dRot.on);const t=dRot.on?"Girando com a direção. Toque pra deixar o norte pra cima":"Norte pra cima. Toque pra girar com a direção";b.setAttribute("aria-label",t);b.title=t;agulha()}
+function agulha(){const g=dRot.btn&&dRot.btn.querySelector(".agulha");if(g)g.style.transform=`rotate(${dRot.ang}deg)`}
 function rotPara(h){if(h==null||isNaN(h))return;const r=dRot;let alvo=-h;let d=((alvo-r.ang)%360+540)%360-180;if(Math.abs(d)<2)return;r.ang+=d;
-  if(r.inn){r.inn.style.transform=`rotate(${r.ang}deg)`;r.inn.style.setProperty("--mrot",`${-r.ang}deg`)}}
+  if(r.inn){r.inn.style.transform=`rotate(${r.ang}deg)`;r.inn.style.setProperty("--mrot",`${-r.ang}deg`)}agulha()}
 function rotOri(e){if(Date.now()-dRot.gpsEm<6000)return; // andando: o GPS manda
   let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
   const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;dRot.bus=true;dirAplica((h+so+360)%360)}
@@ -220,7 +247,7 @@ async function rotLiga(on,auto){const r=dRot;
   else{r.on=false;r.bus=false;if(r.ev)removeEventListener(r.ev,rotOri);r.ang=0;if(r.inn){r.inn.style.transform="rotate(0deg)";r.inn.style.setProperty("--mrot","0deg")}}
   try{localStorage.setItem("cx-mapa-gira",r.on?"1":"0")}catch(e){}rotBotao();
   if(r.hd!=null&&r.on)rotPara(r.hd);if(dEu&&dMapEnt&&(!dSeg||dSeg.livre()))navVer(L.latLng(dEu.lat,dEu.lng),dMapEnt.getZoom())}
-function dispDesligar(){const w=$("co-dmap-w");if(w&&w.classList.contains("cheio")){w.classList.remove("cheio");document.body.style.overflow="";const b=w.querySelector(".rfull");if(b)b.textContent="⤢ Tela cheia"}if(dWatch!=null)navigator.geolocation.clearWatch(dWatch);dWatch=null;dEu=null;dEnviado=null;dCentrou=false}
+function dispDesligar(){const w=$("co-dmap-w");if(w&&w.classList.contains("cheio")){w.classList.remove("cheio");document.body.style.overflow="";const b=w.querySelector(".rfull");if(b){b.innerHTML=SVG_CHEIA;b.setAttribute("aria-label","Tela cheia")}}if(dWatch!=null)navigator.geolocation.clearWatch(dWatch);dWatch=null;dEu=null;dEnviado=null;dCentrou=false}
 function pintarDisp(){
   if(typeof meuDisp!=="function")return;
   // entregador: ele mesmo no mapa, ponto exato (só no celular dele)
@@ -234,18 +261,22 @@ function pintarDisp(){
       if(!el.offsetWidth)return; // tela não visível ainda
       if(!dMapEnt){const inn=document.createElement("div");inn.className="dmap-rot";el.appendChild(inn);dRot.inn=inn;dRot.el=el;rotTam();
         dMapEnt=novoMapa(inn,ll,16);dSeg=seguidor(el,()=>{if(dEu&&dMapEnt)navVer(L.latLng(dEu.lat,dEu.lng),Math.max(dMapEnt.getZoom(),15))},"◎ Centralizar em mim");dSeg.el=el;
-        const fb=document.createElement("button");fb.type="button";fb.className="rfull";fb.textContent="⤢ Tela cheia";el.appendChild(fb);
+        const fb=document.createElement("button");fb.type="button";fb.className="rbtn rfull";fb.innerHTML=SVG_CHEIA;fb.setAttribute("aria-label","Tela cheia");el.appendChild(fb);
         if(L.DomEvent){L.DomEvent.disableClickPropagation(fb);L.DomEvent.disableScrollPropagation(fb)}
-        fb.addEventListener("click",()=>{const on=w.classList.toggle("cheio");fb.textContent=on?"✕ Fechar":"⤢ Tela cheia";document.body.style.overflow=on?"hidden":"";
+        fb.addEventListener("click",()=>{const on=w.classList.toggle("cheio");fb.innerHTML=on?SVG_X:SVG_CHEIA;fb.setAttribute("aria-label",on?"Fechar tela cheia":"Tela cheia");document.body.style.overflow=on?"hidden":"";
           setTimeout(()=>{rotTam();dMapEnt.invalidateSize();if(dEu&&(!dSeg||dSeg.livre()))navVer(L.latLng(dEu.lat,dEu.lng),dMapEnt.getZoom())},60)});
         // 🧭 girar o mapa com a direção (como o Waze)
-        const rb=document.createElement("button");rb.type="button";rb.className="rfull rgira";el.appendChild(rb);dRot.btn=rb;
+        const rb=document.createElement("button");rb.type="button";rb.className="rbtn rgira";rb.innerHTML=SVG_BUS;el.appendChild(rb);dRot.btn=rb;
         if(L.DomEvent){L.DomEvent.disableClickPropagation(rb);L.DomEvent.disableScrollPropagation(rb)}
         rb.addEventListener("click",()=>rotLiga(!dRot.on));rotBotao();
         let pref=true;try{pref=localStorage.getItem("cx-mapa-gira")!=="0"}catch(e){}if(pref)rotLiga(true,true)}else{rotTam();dMapEnt.invalidateSize()}
       if(dMarkEnt&&dMarkVei!==ic){dMarkEnt.remove();dMarkEnt=null}
       if(!dMarkEnt){dMarkEnt=L.marker(ll,{icon:L.divIcon({className:"rpin mot on",html:`<i class="rseta" aria-hidden="true"></i><span>${ic}</span>`,iconSize:[26,26],iconAnchor:[13,13]}),title:"Você",zIndexOffset:1000}).addTo(dMapEnt);dMarkVei=ic;
+        const me=dMarkEnt.getElement();if(me)me.classList.add("suave");
         if(dRot.hd!=null)dirAplica(dRot.hd)}else dMarkEnt.setLatLng(ll);
+      // círculo da precisão do GPS (azul clarinho), como nos apps de navegação
+      if(dEu.prec&&dEu.prec<150){if(!dPrec)dPrec=L.circle(ll,{radius:dEu.prec,stroke:false,fillColor:"#3b82f6",fillOpacity:.13,interactive:false}).addTo(dMapEnt);else{dPrec.setLatLng(ll);dPrec.setRadius(dEu.prec)}}
+      else if(dPrec){dPrec.remove();dPrec=null}
       if(!dSeg||dSeg.livre()){dAuto=true;navVer(L.latLng(ll),dCentrou?dMapEnt.getZoom():16);dAuto=false;dCentrou=true}
       endAtualiza(el,dEu);
       tx.textContent=`Quem pede vê só uma posição aproximada, de uns 400 m${dEu.prec?` · precisão do GPS ~${dEu.prec} m`:""}.`}
