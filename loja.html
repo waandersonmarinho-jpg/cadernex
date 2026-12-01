@@ -970,6 +970,19 @@ html:not([data-app]) #au-entrar .inst-box{display:none!important}
 .gn-sub span.neutro{background:var(--bg);color:var(--muted)}
 .gn-pix{border-top:1px solid var(--line);padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
 .gn-pix .ok{color:var(--up);font-weight:600}.gn-pix .btn{white-space:nowrap;flex:none}.gn-pix>span{min-width:0}
+/* motoqueiro disponível: ganhos compacto em cima, barra fina de disponível e o mapa grande; Pix e teste de som descem pra baixo do mapa */
+#co-extra{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:4px}#co-extra .gn-pix{--up:#0ecb81;width:100%;border-top:0;padding-top:0}[data-theme="light"] #co-extra .gn-pix{--up:#08905a}
+#v-resumo:has(#co-on:not([hidden])){gap:10px}
+#v-resumo:has(#co-on:not([hidden])) .gn{padding:12px 16px;gap:6px}
+#v-resumo:has(#co-on:not([hidden])) .gn-hoje b{font-size:34px}
+#v-resumo:has(#co-on:not([hidden])) .gn-olho{width:26px;height:26px}
+#v-resumo:has(#co-on:not([hidden])) #co-dispbox{padding:12px 14px}
+#v-resumo:has(#co-on:not([hidden])) #co-on{flex-wrap:nowrap;gap:10px}#v-resumo:has(#co-on:not([hidden])) #co-on>div{flex:1;min-width:0}
+#v-resumo:has(#co-on:not([hidden])) #co-on b{font-size:15px}
+#v-resumo:has(#co-on:not([hidden])) #co-off{flex:none;padding:7px 11px;font-size:13px;white-space:nowrap}
+#v-resumo:has(#co-on:not([hidden])) .dmap-w{margin-top:10px}
+#v-resumo:has(#co-on:not([hidden])) #co-dmap-w:not(.cheio) #co-dmap{height:max(340px,calc(100svh - 390px));max-height:none;border-radius:14px}
+#co-dmap-w.cheio #co-extra{display:none}
 </style>
 </head>
 <body>
@@ -1146,8 +1159,9 @@ html:not([data-app]) #au-entrar .inst-box{display:none!important}
       <div class="gn-pix" id="gn-pix"></div>
     </div>
     <div class="card" id="co-dispbox">
-        <div id="co-on" hidden class="disp-on"><div><span class="dot-on"></span><b>Você está disponível</b><p class="hint" id="co-ontxt" style="margin:2px 0 0"></p><button class="link" id="ac-teste" type="button" style="padding:0;font-size:14px">Testar som do alerta</button><button class="link" id="push-co" type="button" hidden style="padding:0;font-size:14px;display:block">Ativar aviso com o app fechado</button></div><button class="btn ghost" id="co-off" type="button">Ficar indisponível</button></div>
-        <div id="co-dmap-w" class="dmap-w" hidden><div class="dmap" id="co-dmap" hidden></div><p class="hint" id="co-dtxt" style="margin:0"></p></div>
+        <div id="co-on" hidden class="disp-on"><div><span class="dot-on"></span><b>Disponível</b><p class="hint" id="co-ontxt" style="margin:2px 0 0"></p></div><button class="btn ghost" id="co-off" type="button">Ficar indisponível</button></div>
+        <div id="co-dmap-w" class="dmap-w" hidden><div class="dmap" id="co-dmap" hidden></div><p class="hint" id="co-dtxt" style="margin:0"></p>
+          <div id="co-extra"><div id="co-pixlug"></div><button class="link" id="ac-teste" type="button" style="padding:0;font-size:14px">Testar som do alerta</button><button class="link" id="push-co" type="button" hidden style="padding:0;font-size:14px;display:block">Ativar aviso com o app fechado</button></div></div>
         <form id="fDisp" class="stack">
           <h2>Ficar disponível</h2>
           <div class="chips" id="dp-vei"></div>

@@ -252,10 +252,14 @@ async function rotLiga(on,auto){const r=dRot;
   try{localStorage.setItem("cx-mapa-gira2",r.on?"1":"0")}catch(e){}rotBotao();
   if(r.hd!=null&&r.on)rotPara(r.hd);if(dEu&&dMapEnt&&(!dSeg||dSeg.livre()))navVer(L.latLng(dEu.lat,dEu.lng),dMapEnt.getZoom())}
 function dispDesligar(){const w=$("co-dmap-w");if(w&&w.classList.contains("cheio")){w.classList.remove("cheio");document.body.style.overflow="";const b=w.querySelector(".rfull");if(b){b.innerHTML=SVG_CHEIA;b.setAttribute("aria-label","Tela cheia")}}if(dWatch!=null)navigator.geolocation.clearWatch(dWatch);dWatch=null;dEu=null;dEnviado=null;dCentrou=false}
+// disponível: o Pix de saque desce pra baixo do mapa (o mapa fica grande lá em cima); indisponível: volta pro card de ganhos
+function pixLugar(disp){const px=$("gn-pix"),lug=$("co-pixlug"),gc=$("gn-card");if(!px||!lug||!gc)return;
+  if(disp){if(px.parentElement!==lug)lug.appendChild(px)}else if(px.parentElement!==gc)gc.appendChild(px)}
 function pintarDisp(){
   if(typeof meuDisp!=="function")return;
   // entregador: ele mesmo no mapa, ponto exato (só no celular dele)
   const md=meuDisp(),w=$("co-dmap-w"),el=$("co-dmap"),tx=$("co-dtxt");
+  pixLugar(!!(md&&perfil.tipo==="entregador"&&!perfil.bloqueado));
   if(md&&perfil.tipo==="entregador"&&!perfil.bloqueado){
     dispLigar();w.hidden=false;
     if(dNegado){el.hidden=true;tx.textContent="Libere a localização do navegador pra aparecer no mapa.";}
