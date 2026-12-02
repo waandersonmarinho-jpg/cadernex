@@ -309,7 +309,7 @@ function promoAnda(){if(pmLoop)return;pmLoop=true;let ant=performance.now();
     requestAnimationFrame(passo)};
   requestAnimationFrame(passo)}
 ["pointerdown","touchstart","wheel"].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest("#dl-promo-t"))pmPara=Date.now()+3000},{passive:true}));
-document.addEventListener("scroll",e=>{if(e.target&&e.target.id==="dl-promo-t"&&Date.now()<pmPara)pmPara=Math.max(pmPara,Date.now()+3000)},true);
+document.addEventListener("scroll",e=>{if(e.target&&e.target.id==="dl-promo-t"&&Date.now()<pmPara)pmPara=Math.max(pmPara,Date.now()+3000)},{capture:true,passive:true});
 function cardRender(){if(!loja)return;
   const w=$("dl-cli"),l=loja,pode=l.aberta&&!!l.pix;
   const gs=cardapio?grupos(cardapio):[];

@@ -588,17 +588,17 @@ html.na-inicio .hd-entrar{display:inline-block}html.na-inicio #sync{display:none
 .hx-tile::before{content:"";position:absolute;inset:0;border-radius:6px;padding:3px;pointer-events:none;
   background:conic-gradient(from var(--hxa),transparent 0deg 200deg,rgba(255,255,255,.35) 250deg,#fff 310deg,#fffbe8 330deg,rgba(255,255,255,.6) 345deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-  filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px rgba(255,255,255,.8));animation:hxgira 2.8s linear infinite}
+  animation:hxgira 2.8s linear infinite}
 .hx-tile:nth-child(2)::before{animation-delay:-.93s}.hx-tile:nth-child(3)::before{animation-delay:-1.86s}
-.hx-tile::after{content:"";position:absolute;inset:0;border-radius:6px;z-index:-1;box-shadow:0 0 0 0 rgba(255,210,87,.55);animation:hxbrilho 2.8s ease-in-out infinite}
+.hx-tile::after{content:"";position:absolute;inset:0;border-radius:6px;z-index:-1;box-shadow:0 0 18px 2px rgba(255,210,87,.55);opacity:0;animation:hxbrilho 2.8s ease-in-out infinite}
 @keyframes hxgira{to{--hxa:360deg}}
-@keyframes hxbrilho{50%{box-shadow:0 0 18px 2px rgba(255,210,87,.55)}}
+@keyframes hxbrilho{50%{opacity:1}}
 .inst-box:not(.maisbtn){position:relative;isolation:isolate;border-width:1px}
 .inst-box:not(.maisbtn)::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:3px;pointer-events:none;
   background:conic-gradient(from var(--hxa),transparent 0deg 200deg,rgba(243,186,47,.35) 250deg,#f3ba2f 300deg,#fff6d6 325deg,#f3ba2f 340deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-  filter:drop-shadow(0 0 4px rgba(243,186,47,.9));animation:hxgira 2.8s linear infinite}
-.inst-box:not(.maisbtn)::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;animation:hxbrilho 2.8s ease-in-out infinite}
+  animation:hxgira 2.8s linear infinite}
+.inst-box:not(.maisbtn)::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;box-shadow:0 0 18px 2px rgba(255,210,87,.55);opacity:0;animation:hxbrilho 2.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.hx-tile::before,.hx-tile::after,.inst-box::before,.inst-box::after{animation:none}}.hx-tile small{font-size:12px;font-weight:700;opacity:.75;margin-top:-8px}
 .hx-car{display:flex;flex-direction:column;gap:10px}
 .hx-trilho{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:14px}.hx-trilho::-webkit-scrollbar{display:none}
@@ -756,9 +756,9 @@ span.dl-lj-logo{font-weight:800;color:var(--accent)}
 .promo-l::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:3px;pointer-events:none;
   background:conic-gradient(from var(--hxa),transparent 0deg 200deg,rgba(59,130,246,.35) 250deg,#3b82f6 300deg,#bfdbfe 325deg,#3b82f6 340deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-  filter:drop-shadow(0 0 4px rgba(59,130,246,.9));animation:hxgira 2.8s linear infinite}
-.promo-l::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;animation:pmbrilho 2.8s ease-in-out infinite}
-@keyframes pmbrilho{50%{box-shadow:0 0 18px 2px rgba(59,130,246,.45)}}
+  animation:hxgira 2.8s linear infinite}
+.promo-l::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;box-shadow:0 0 18px 2px rgba(59,130,246,.45);opacity:0;animation:pmbrilho 2.8s ease-in-out infinite}
+@keyframes pmbrilho{50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.promo-l::before,.promo-l::after{animation:none}}
 .dl-entr>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;position:relative;isolation:isolate;cursor:pointer;margin:4px 0 2px;padding:9px 16px;border-radius:999px;border:1px solid rgba(59,130,246,.45);font-weight:700;font-size:14px;color:var(--fg)}
 .dl-entr>summary::-webkit-details-marker{display:none}
@@ -771,7 +771,7 @@ span.dl-lj-logo{font-weight:800;color:var(--accent)}
 .dl-entr>summary::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2.5px;pointer-events:none;
   background:conic-gradient(from var(--hxa),transparent 0deg 200deg,rgba(59,130,246,.35) 250deg,#3b82f6 300deg,#bfdbfe 325deg,#3b82f6 340deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-  filter:drop-shadow(0 0 4px rgba(59,130,246,.9));animation:hxgira 2.8s linear infinite}
+  animation:hxgira 2.8s linear infinite}
 @media (prefers-reduced-motion:reduce){.dl-entr>summary::before{animation:none}}
 /* promoções: brilho dourado girando em volta do nome e do preço.
    Gira com transform (a placa de vídeo faz o trabalho), sem filtro: não pesa na rolagem */
@@ -787,9 +787,9 @@ span.dl-lj-logo{font-weight:800;color:var(--accent)}
 #co-off::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2.5px;pointer-events:none;
   background:conic-gradient(from var(--hxa),transparent 0deg 200deg,rgba(239,68,68,.35) 250deg,#ef4444 300deg,#fecaca 325deg,#ef4444 340deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-  filter:drop-shadow(0 0 4px rgba(239,68,68,.95));animation:hxgira 2.4s linear infinite}
-#co-off::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;animation:offbrilho 2.4s ease-in-out infinite}
-@keyframes offbrilho{50%{box-shadow:0 0 16px 2px rgba(239,68,68,.45)}}
+  animation:hxgira 2.4s linear infinite}
+#co-off::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;box-shadow:0 0 16px 2px rgba(239,68,68,.45);opacity:0;animation:offbrilho 2.4s ease-in-out infinite}
+@keyframes offbrilho{50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#co-off::before,#co-off::after{animation:none}}
 @media (max-width:360px){.hero-cta{grid-template-columns:1fr}}
 .lj{display:flex;flex-direction:column;gap:12px}
