@@ -291,7 +291,9 @@ function promoHtml(l){const ps=(cardapio||[]).filter(p=>p.promo);if(!ps.length)r
   const card=p=>`<button type="button" class="dl-pmc" data-dlver="${p.id}" aria-label="${esc(p.nome)}, ${brl(Number(p.preco))}">
     <span class="dl-pmf">${p.foto_v?`<img src="${esc(fotoUrl(l.id,p))}" alt="" loading="lazy">`:`<span aria-hidden="true">🔥</span>`}</span>${pctDe(p)?`<span class="dl-pmd">-${pctDe(p)}%</span>`:""}
     <span class="dl-pmt"><b>${esc(p.nome)}</b>${deDe(p)?`<s>${brl(deDe(p))}</s>`:""}<span class="num">${brl(Number(p.preco))}</span></span></button>`;
-  const um=ps.map(card).join("");
+  // com 2 ou 3 produtos, repete pra faixa ter o que passar (as cópias ficam escondidas do leitor de tela)
+  const oculto=h=>h.replace(/<button /,'<button tabindex="-1" aria-hidden="true" ');
+  let um=ps.map(card).join("");if(ps.length>1)for(let i=ps.length;i<4;i++)um+=oculto(card(ps[i%ps.length]));
   return`<section class="dl-promo" aria-label="Promoções"><div class="dl-promo-h"><b>🔥 Promoções</b></div><div class="dl-promo-t" id="dl-promo-t"><div class="dl-promo-i">${um}</div><div class="dl-promo-i" aria-hidden="true">${um.replace(/data-dlver=/g,"tabindex=\"-1\" data-dlver=")}</div></div></section>`}
 // a faixa anda sozinha; com o dedo nela, para (e a pessoa arrasta); volta a andar 3 s depois
 let pmPos=0,pmPara=0,pmLoop=false;
