@@ -772,13 +772,15 @@ span.dl-lj-logo{font-weight:800;color:var(--accent)}
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
   filter:drop-shadow(0 0 4px rgba(59,130,246,.9));animation:hxgira 2.8s linear infinite}
 @media (prefers-reduced-motion:reduce){.dl-entr>summary::before{animation:none}}
-/* promoções: brilho dourado girando em volta do nome e do preço */
-.dl-pmt{isolation:isolate;border-radius:0 0 13px 13px}
-.dl-pmt::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;pointer-events:none;z-index:-1;
-  background:conic-gradient(from var(--hxa),transparent 0deg 150deg,rgba(245,180,0,.45) 210deg,#f5b400 260deg,#ffe27a 300deg,#fff6c9 318deg,#ffd23f 335deg,#f5b400 350deg,transparent 360deg);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-  filter:drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 7px rgba(245,180,0,.95));animation:hxgira 2.2s linear infinite}
-.dl-pmt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-2;box-shadow:inset 0 0 14px rgba(245,180,0,.22)}
+/* promoções: brilho dourado girando em volta do nome e do preço.
+   Gira com transform (a placa de vídeo faz o trabalho), sem filtro: não pesa na rolagem */
+.dl-pmt{isolation:isolate;overflow:hidden;border-radius:0 0 13px 13px;background:transparent!important}
+.dl-pmt::before{content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;z-index:-2;pointer-events:none;
+  background:conic-gradient(transparent 0deg 140deg,rgba(245,180,0,.55) 200deg,#f5b400 250deg,#ffe27a 295deg,#fff8d6 315deg,#ffd23f 335deg,#f5b400 350deg,transparent 360deg);
+  animation:pmgira 2.2s linear infinite;will-change:transform}
+.dl-pmt::after{content:"";position:absolute;inset:3px;border-radius:0 0 10px 10px;z-index:-1;pointer-events:none;background:var(--surface);box-shadow:inset 0 0 12px rgba(245,180,0,.28),0 0 6px 2px rgba(255,210,63,.55)}
+@keyframes pmgira{to{transform:rotate(360deg)}}
+.dl-promo-t.fora .dl-pmt::before{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.dl-pmt::before{animation:none}}
 #co-off{position:relative;isolation:isolate;border-color:rgba(239,68,68,.5)}
 #co-off::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2.5px;pointer-events:none;

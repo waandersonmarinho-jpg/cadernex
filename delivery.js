@@ -300,6 +300,9 @@ let pmPos=0,pmPara=0,pmLoop=false;
 function promoAnda(){if(pmLoop)return;pmLoop=true;let ant=performance.now();
   const passo=t=>{const el=document.getElementById("dl-promo-t");const dt=Math.min(64,t-ant);ant=t;
     if(!el){pmLoop=false;return}
+    // fora da tela: não anda e o brilho para (economiza bateria e deixa a rolagem leve)
+    const rc=el.getBoundingClientRect(),vis=rc.bottom>0&&rc.top<innerHeight;el.classList.toggle("fora",!vis);
+    if(!vis){requestAnimationFrame(passo);return}
     const meio=el.scrollWidth/2,cabe=meio<=el.clientWidth;el.classList.toggle("parada",cabe);
     if(!cabe&&!document.hidden&&Date.now()>pmPara&&!matchMedia("(prefers-reduced-motion: reduce)").matches){pmPos+=dt*0.035;if(pmPos>=meio)pmPos-=meio;el.scrollLeft=pmPos}
     else{if(el.scrollLeft>=meio)el.scrollLeft-=meio;pmPos=el.scrollLeft}
