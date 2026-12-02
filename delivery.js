@@ -169,8 +169,8 @@ function admRender(){
     ${meus.length?grupos(meus).map(([c,ps])=>`<div class="dl-cat-t">${esc(c)}</div>${ps.map(p=>`
       <div class="dl-p${p.ativo?"":" off"}">
         <button class="dl-th" type="button" data-dlfoto="${p.id}" aria-label="Trocar foto">${p.foto_v?`<img src="${esc(fotoUrl(uid,p))}" alt="" loading="lazy">`:IC.foto}</button>
-        <div class="dl-pt"><b>${esc(p.nome)}</b><small>${esc(p.descricao||"")}</small>${p.opcoes?`<small class="dl-opl">${esc(opTxt(p.opcoes))}</small>`:""}<span class="num">${brl(Number(p.preco))}</span></div>
-        <div class="dl-pa"><button class="link" type="button" data-dlcatm="${p.id}">Categoria</button><button class="link" type="button" data-dlopm="${p.id}">${p.opcoes?"Cores":"+ Cores"}</button><button class="link" type="button" data-dlativo="${p.id}">${p.ativo?"Pausar":"Ativar"}</button><button class="del" type="button" data-dldel="${p.id}" aria-label="Apagar">✕</button></div>
+        <div class="dl-pt"><b>${esc(p.nome)}</b><small>${esc(p.descricao||"")}</small>${p.opcoes?`<small class="dl-opl">${esc(opTxt(p.opcoes))}</small>`:""}${precoHtml(p)}</div>
+        <div class="dl-pa"><button class="dl-pmb${p.promo?" on":""}" type="button" data-dlpromo="${p.id}" aria-pressed="${!!p.promo}">🔥 ${p.promo?"Em promoção":"Promoção"}</button><button class="link" type="button" data-dlcatm="${p.id}">Categoria</button><button class="link" type="button" data-dlopm="${p.id}">${p.opcoes?"Cores":"+ Cores"}</button><button class="link" type="button" data-dlativo="${p.id}">${p.ativo?"Pausar":"Ativar"}</button><button class="del" type="button" data-dldel="${p.id}" aria-label="Apagar">✕</button></div>
       </div>`).join("")}`).join(""):`<p class="hint" style="margin:0">Nenhum produto ainda. Adicione acima o que você vende.</p>`}
     </div>
     <input type="file" id="dl-file2" accept="image/*" hidden>
@@ -231,6 +231,14 @@ V.addEventListener("click",e=>{
     const v=prompt("Cores (ou tamanhos) deste produto, separadas por vírgula. Ex.: Branco, Preto, Azul\nDeixe vazio pra tirar.",p.opcoes?p.opcoes.valores.join(", "):"");if(v===null)return;
     const op=opcoesDe(p.opcoes?p.opcoes.nome:(/\b(P|M|G|GG|\d{2})\b/.test(v)&&!/[a-z]{4}/i.test(v)?"Tamanho":"Cor"),v);
     safe(async()=>{const{error}=await sb.from("produtos").update({opcoes:op}).eq("id",p.id);if(error)throw /opcoes/.test(error.message||"")?Object.assign(error,{cxMsg:"Falta ativar as opções no banco (produtos-opcoes.sql)"}):error;p.opcoes=op;admRender()},op?"Opções salvas ✓":"Opções removidas");return}
+  const pmo=e.target.closest("[data-dlpromo]");if(pmo){const p=meus.find(x=>x.id===pmo.dataset.dlpromo);if(!p)return;
+    let upd;
+    if(p.promo)upd={promo:false,preco_de:null};
+    else{const v=prompt(`Preço antes (aparece riscado na loja, pra mostrar o desconto). Agora o produto custa ${brl(Number(p.preco))}.\nEx.: ${brl(Number(p.preco)*1.2).replace("R$","").trim()}\nDeixe vazio se não quiser mostrar.`,p.preco_de?String(p.preco_de).replace(".",","):"");
+      if(v===null)return;const t=v.replace(/[^\d,.]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."),d=t?Math.round(Number(t)*100)/100:null;
+      if(d!=null&&!(d>Number(p.preco))){toast(`O preço antes precisa ser maior que ${brl(Number(p.preco))}`);return}
+      upd={promo:true,preco_de:d}}
+    safe(async()=>{const{error}=await sb.from("produtos").update(upd).eq("id",p.id);if(error)throw /promo|preco_de/.test(error.message||"")?Object.assign(error,{cxMsg:"Falta ativar as promoções no banco (produtos-promo.sql)"}):error;Object.assign(p,upd);admRender()},upd.promo?"Produto em promoção 🔥":"Promoção tirada");return}
   const at=e.target.closest("[data-dlativo]");if(at){const p=meus.find(x=>x.id===at.dataset.dlativo);safe(async()=>{const{error}=await sb.from("produtos").update({ativo:!p.ativo}).eq("id",p.id);if(error)throw error;p.ativo=!p.ativo;admRender()});return}
   const d=e.target.closest("[data-dldel]");if(d){if(d.dataset.ok!=="1"){d.dataset.ok="1";d.textContent="Apagar?";return}
     const id=d.dataset.dldel;safe(async()=>{const{error}=await sb.from("produtos").delete().eq("id",id);if(error)throw error;sb.storage.from("produtos").remove([`${uid}/${id}.jpg`]).catch(()=>{});meus=meus.filter(x=>x.id!==id);admRender()},"Produto apagado")}
@@ -275,6 +283,28 @@ let sel={}; // cor escolhida por produto (antes de pôr no carrinho)
 const qtdDe=id=>Object.entries(cart.q).reduce((s,[k,n])=>k.split("|")[0]===id?s+n:s,0);
 function chaveDe(p){if(!p.opcoes)return p.id;const v=sel[p.id];return v?p.id+"|"+v:null}
 const total=()=>itens().reduce((s,x)=>s+x.n*Number(x.p.preco),0);
+/* promoção: o lojista marca o produto; "preço antes" aparece riscado (o cliente paga o preço normal) */
+const deDe=p=>{const d=Number(p.preco_de),v=Number(p.preco);return p.promo&&d>v?d:0};
+const pctDe=p=>{const d=deDe(p);return d?Math.round((d-Number(p.preco))/d*100):0};
+const precoHtml=p=>`${deDe(p)?`<s class="dl-de">${brl(deDe(p))}</s> `:""}<span class="num">${brl(Number(p.preco))}</span>`;
+function promoHtml(l){const ps=(cardapio||[]).filter(p=>p.promo);if(!ps.length)return"";
+  const card=p=>`<button type="button" class="dl-pmc" data-dlver="${p.id}" aria-label="${esc(p.nome)}, ${brl(Number(p.preco))}">
+    <span class="dl-pmf">${p.foto_v?`<img src="${esc(fotoUrl(l.id,p))}" alt="" loading="lazy">`:`<span aria-hidden="true">🔥</span>`}</span>${pctDe(p)?`<span class="dl-pmd">-${pctDe(p)}%</span>`:""}
+    <span class="dl-pmt"><b>${esc(p.nome)}</b>${deDe(p)?`<s>${brl(deDe(p))}</s>`:""}<span class="num">${brl(Number(p.preco))}</span></span></button>`;
+  const um=ps.map(card).join("");
+  return`<section class="dl-promo" aria-label="Promoções"><div class="dl-promo-h"><b>🔥 Promoções</b></div><div class="dl-promo-t" id="dl-promo-t"><div class="dl-promo-i">${um}</div><div class="dl-promo-i" aria-hidden="true">${um.replace(/data-dlver=/g,"tabindex=\"-1\" data-dlver=")}</div></div></section>`}
+// a faixa anda sozinha; com o dedo nela, para (e a pessoa arrasta); volta a andar 3 s depois
+let pmPos=0,pmPara=0,pmLoop=false;
+function promoAnda(){if(pmLoop)return;pmLoop=true;let ant=performance.now();
+  const passo=t=>{const el=document.getElementById("dl-promo-t");const dt=Math.min(64,t-ant);ant=t;
+    if(!el){pmLoop=false;return}
+    const meio=el.scrollWidth/2,cabe=meio<=el.clientWidth;el.classList.toggle("parada",cabe);
+    if(!cabe&&!document.hidden&&Date.now()>pmPara&&!matchMedia("(prefers-reduced-motion: reduce)").matches){pmPos+=dt*0.035;if(pmPos>=meio)pmPos-=meio;el.scrollLeft=pmPos}
+    else{if(el.scrollLeft>=meio)el.scrollLeft-=meio;pmPos=el.scrollLeft}
+    requestAnimationFrame(passo)};
+  requestAnimationFrame(passo)}
+["pointerdown","touchstart","wheel"].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest("#dl-promo-t"))pmPara=Date.now()+3000},{passive:true}));
+document.addEventListener("scroll",e=>{if(e.target&&e.target.id==="dl-promo-t"&&Date.now()<pmPara)pmPara=Math.max(pmPara,Date.now()+3000)},true);
 function cardRender(){if(!loja)return;
   const w=$("dl-cli"),l=loja,pode=l.aberta&&!!l.pix;
   const gs=cardapio?grupos(cardapio):[];
@@ -284,15 +314,17 @@ function cardRender(){if(!loja)return;
     ${so(l.whats)?`<a class="dl-zap" href="https://wa.me/55${so(l.whats).replace(/^55(?=\d{10,11}$)/,"")}?text=${encodeURIComponent(`Oi! Vi a ${l.nome} no Cadernex e tenho uma dúvida:`)}" target="_blank" rel="noopener">${IC.zap||""}Falar com a loja no WhatsApp</a>`:""}
     ${!l.aberta?`<p class="dl-aviso">A loja está fechada agora. Você pode olhar o cardápio, e o pedido libera quando ela abrir.</p>`:!l.pix?`<p class="dl-aviso">Essa loja ainda está preparando os pedidos pelo app. Você pode olhar o cardápio, e o pedido libera em breve.</p>`:""}
   </div>
+  ${promoHtml(l)}
   ${gs.length>1?`<div class="dl-chips">${gs.map(([c],i)=>`<button type="button" class="chip" data-dlir="${i}">${esc(c)}</button>`).join("")}</div>`:""}
   ${cardapio==null?`<p class="hint">Carregando o cardápio…</p>`:!cardapio.length?`<p class="hint">Essa loja ainda não colocou produtos.</p>`:gs.map(([c,ps],i)=>`<div class="dl-sec" id="dl-sec-${i}"><div class="dl-cat-t">${esc(c)}</div>${ps.map(p=>{const k=chaveDe(p),n=k?cart.q[k]||0:0,op=p.opcoes,tem=op?Object.entries(cart.q).filter(([x,q])=>q>0&&x.split("|")[0]===p.id).map(([x,q])=>`${q}× ${x.split("|")[1]}`):[];return`
     <div class="dl-item${op?" dl-op":""}">${p.foto_v?`<img class="dl-img" data-dlver="${p.id}" src="${esc(fotoUrl(l.id,p))}" alt="Ver ${esc(p.nome)}" loading="lazy">`:""}
-      <div class="dl-pt" data-dlver="${p.id}" role="button" tabindex="0" aria-label="Ver detalhes de ${esc(p.nome)}"><b>${esc(p.nome)}</b><small>${esc(p.descricao||"")}</small><span class="num">${brl(Number(p.preco))}</span></div>
+      <div class="dl-pt" data-dlver="${p.id}" role="button" tabindex="0" aria-label="Ver detalhes de ${esc(p.nome)}"><b>${p.promo?`<span class="dl-pmtag">🔥 Promoção</span>`:""}${esc(p.nome)}</b><small>${esc(p.descricao||"")}</small><span>${precoHtml(p)}</span></div>
       ${pode?`<div class="dl-qt">${n?`<button type="button" data-dlmenos="${esc(k)}" aria-label="Tirar um">−</button><b>${n}</b>`:""}<button type="button" data-dlmais="${p.id}" aria-label="Adicionar">+</button></div>`:""}
       ${op?`<div class="dl-ops" role="group" aria-label="${esc(op.nome)}"><span>${esc(op.nome)}:</span>${op.valores.map(v=>`<button type="button" class="dl-opc" data-dlop="${p.id}" data-v="${esc(v)}" aria-pressed="${sel[p.id]===v}">${esc(v)}</button>`).join("")}${tem.length?`<small>No pedido: ${esc(tem.join(", "))}</small>`:""}</div>`:""}
     </div>`}).join("")}</div>`).join("")}
   ${pode&&itens().length?`<div class="dl-bar"><button class="btn full" type="button" data-dlck>Ver pedido · ${itens().reduce((s,x)=>s+x.n,0)} ${itens().reduce((s,x)=>s+x.n,0)===1?"item":"itens"} · ${brl(total())}</button></div>`:""}
   <div id="dl-ck"></div>`;
+  const pt=document.getElementById("dl-promo-t");if(pt){pt.scrollLeft=pmPos;promoAnda()}
 }
 /* cliente do lojista sem conta: cadastro rápido (cria a conta Cadernex) antes de pedir */
 const PEND="cx-dados-pend";
@@ -490,7 +522,7 @@ function prodRender(){const p=prodAt,l=loja,o=$("dl-prodv");if(!p||!o)return;con
   <div class="dl-prodt">
     <div class="eyebrow">${esc(String(p.categoria||"").trim()||l.nome)}</div>
     <h2>${esc(p.nome)}</h2>
-    <div class="dl-prodp num">${brl(pr)}</div>
+    <div class="dl-prodp">${deDe(p)?`<s class="dl-de">${brl(deDe(p))}</s> `:""}<span class="num">${brl(pr)}</span></div>
     ${p.descricao?`<p class="dl-prodd">${esc(p.descricao)}</p>`:""}
     ${op?`<div class="dl-prodo"><b>${esc(op.nome)}</b><div class="dl-ops">${op.valores.map(v=>`<button type="button" class="dl-opc" data-dlpop="${esc(v)}" aria-pressed="${prodOp===v}">${esc(v)}</button>`).join("")}</div></div>`:""}
     <small class="hint" style="margin:0">Vendido por <b>${esc(l.nome)}</b>${noCarr?` · ${noCarr} já no pedido`:""}</small>
