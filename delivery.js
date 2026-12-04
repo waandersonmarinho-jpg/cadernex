@@ -102,6 +102,18 @@ async function slugAuto(){if(slugTentou||perfil.loja_slug||!ehLoja())return;slug
 async function meusLoad(){if(!sb||!uid||!ehLoja())return;slugAuto();const r=await sb.from("produtos").select("*").eq("loja_id",uid).order("criado_em");meus=r.error?[]:r.data;admRender()}
 const grupos=lista=>{const m=new Map();lista.forEach(p=>{const c=String(p.categoria||"").trim()||"Outros";if(!m.has(c))m.set(c,[]);m.get(c).push(p)});
   const o=m.get("Outros");if(o){m.delete("Outros");m.set("Outros",o)}return[...m.entries()]};
+// o que falta a loja completar (endereço pro frete, capa e logo pra página ficar bonita)
+function faltaHtml(){const f=[];
+  if(perfil.loja_lat==null)f.push(String(perfil.loja_end||"").trim()
+    ?`<li><b>Endereço da loja:</b> o endereço salvo não foi achado no mapa, então o frete não aparece pros clientes. Confira rua, número e bairro e salve de novo.</li>`
+    :`<li><b>Endereço da loja:</b> sem ele, o frete não aparece pros clientes e eles precisam combinar a entrega no WhatsApp.</li>`);
+  else if(!endExato())f.push(`<li><b>Endereço de coleta incompleto:</b> está só o bairro, então o frete pode sair errado. Coloque rua e número, ou toque em "Estou na loja".</li>`);
+  if(!perfil.loja_capa_v)f.push(`<li><b>Foto de capa:</b> a foto grande no topo da sua página.</li>`);
+  if(!perfil.loja_logo_v)f.push(`<li><b>Logo:</b> aparece no cardápio e na lista de lojas.</li>`);
+  if(!f.length)return"";
+  return`<div class="card stack dl-falta" role="status"><div><div class="eyebrow">Falta pouco</div><h2 style="margin:2px 0 0">Complete sua loja</h2></div>
+    <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">${f.join("")}</ul>
+    <button class="btn full" type="button" data-dlfalta>Completar agora</button></div>`}
 function admRender(){
   const w=$("dl-adm");if(!w)return;w.hidden=!ehLoja();if(w.hidden)return;
   const ab=aberta(),z=so(perfil.loja_whats),cats=[...new Set(meus.map(p=>String(p.categoria||"").trim()).filter(Boolean))];
@@ -131,15 +143,25 @@ function admRender(){
       <div class="grid2"><button class="btn ghost" type="button" data-dlpixcan>Cancelar</button><button class="btn" type="submit">Salvar chave</button></div>
     </form>
   </div>
-  <div class="card stack">
+  ${faltaHtml()}
+  <div class="card stack" id="dl-cara">
     <div><div class="eyebrow">A cara da sua loja</div><h2 style="margin:2px 0 0">Logo, capa e endereço</h2></div>
     <div class="dl-capa-ed" data-dlimg="capa" role="button" tabindex="0" aria-label="Trocar a capa">${perfil.loja_capa_v?`<img src="${esc(imgLoja(uid,"capa",perfil.loja_capa_v))}" alt="">`:`<span>${IC.foto}<b>Foto de capa</b><small>use a foto da frente da loja: ela aparece quando você manda o link</small></span>`}
       <button class="dl-logo-ed" type="button" data-dlimg="logo" aria-label="Trocar o logo">${logoHtml(uid,perfil.loja_nome,perfil.loja_logo_v,"dl-logo")}<em>Logo</em></button></div>
     <small class="hint" style="margin:-4px 0 0">📸 A foto de capa aparece quando você manda o link da loja no WhatsApp. Use a foto da frente da loja. Ela pode levar até 30 minutos para aparecer.</small>
     <input type="file" id="dl-file3" accept="image/*" hidden>
-    <label>Endereço da loja<input id="dl-lend" maxlength="140" placeholder="Rua, número, quadra e lote" value="${esc(perfil.loja_end||"")}"></label>
-    <button class="btn ghost full" type="button" data-dlend>${perfil.loja_lat!=null?"Atualizar endereço":"Salvar endereço"}</button>
-    <p class="hint" style="margin:0;font-size:12px">${perfil.loja_lat!=null?"✓ Loja no mapa. O cliente já vê a taxa de entrega estimada no carrinho.":"Com o endereço, o cliente vê a taxa de entrega estimada antes de pedir."}</p>
+    <div class="dl-coleta stack" style="gap:8px">
+      <div><b>Endereço de coleta</b><small class="hint" style="display:block;margin:0">Onde o motoboy busca os pedidos. Quanto mais certo, mais certo o frete.</small></div>
+      <button class="btn full" type="button" data-dlgps>📍 Estou na loja: usar minha localização</button>
+      <div class="dl-ou"><span>ou escreva</span></div>
+      <input id="dl-lcep" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="CEP" aria-label="CEP da loja" value="${esc(fmtCep(perfil.loja_cep))}">
+      <input id="dl-lend" maxlength="140" autocomplete="street-address" placeholder="Rua, número, quadra e lote" aria-label="Endereço da loja" value="${esc(perfil.loja_end||"")}">
+      <input id="dl-lbai" maxlength="60" placeholder="Bairro" aria-label="Bairro da loja" value="${esc(perfil.loja_bairro||"")}">
+      <button class="btn ghost full" type="button" data-dlend>${perfil.loja_lat!=null?"Atualizar endereço":"Salvar endereço"}</button>
+      ${perfil.loja_lat!=null?`<p class="hint" style="margin:0;font-size:12px">${endExato()?"✓ Loja no mapa.":"⚠️ Loja no mapa, mas só pelo bairro: o frete pode sair errado. Coloque rua e número (ou quadra e lote), ou use <b>Estou na loja</b>."}
+        <a href="https://www.google.com/maps?q=${perfil.loja_lat},${perfil.loja_lng}" target="_blank" rel="noopener">Conferir no mapa</a></p>`
+        :`<p class="hint" style="margin:0;font-size:12px">Com o endereço, o cliente vê a taxa de entrega antes de pedir.</p>`}
+    </div>
   </div>
   <div class="card stack">
     <div><div class="eyebrow">Mande pros seus clientes</div><h2 style="margin:2px 0 0">Link da sua loja</h2></div>
@@ -193,14 +215,37 @@ function addProd(e){e.preventDefault();const nome=$("dl-nome").value.trim(),prec
   }finally{b.disabled=false}},"Produto no cardápio ✓");
 }
 let fotoAlvo=null,imgAlvo=null;
+/* endereço de coleta da loja: pelo GPS (estou na loja) ou escrito (CEP, rua e número, bairro) */
+const fmtCep=c=>{const v=String(c||"").replace(/\D/g,"").slice(0,8);return v.length>5?v.slice(0,5)+"-"+v.slice(5):v};
+const endExato=()=>perfil.loja_gps||/\d/.test(String(perfil.loja_end||""));
 async function salvaEnd(){
-  const end=$("dl-lend").value.trim();if(end.length<5){toast("Coloque o endereço da loja");$("dl-lend").focus();return}
+  const end=$("dl-lend").value.trim(),bai=$("dl-lbai").value.trim(),cep=$("dl-lcep").value.replace(/\D/g,"");
+  if(end.length<5){toast("Coloque a rua e o número da loja");$("dl-lend").focus();return}
+  if(bai.length<2){toast("Coloque o bairro da loja");$("dl-lbai").focus();return}
+  if(cep&&cep.length!==8){toast("CEP com 8 números, ex.: 74000-000");$("dl-lcep").focus();return}
+  if(!/\d/.test(end)&&!confirm("Sem o número (ou quadra e lote), a loja fica no mapa só pelo bairro e o frete pode sair errado.\n\nSalvar assim mesmo?"))return;
   safe(async()=>{toast("Achando sua loja no mapa…");
-    const q=[end,perfil.loja_bairro,"Goiânia","GO"].filter(Boolean).join(", ");
-    const p=window.cxGeo?await cxGeo.ponto(q):null;
-    await savePerfil(p?{loja_end:end,loja_lat:p.lat,loja_lng:p.lng}:{loja_end:end,loja_lat:null,loja_lng:null});admRender();
-    if(!p)toast("Endereço salvo, mas não achamos no mapa. Confira o número e o bairro.")},"Endereço salvo ✓");
+    const p=cep&&window.cxGeoLoja?await cxGeoLoja(cep,end,bai):window.cxGeo?await cxGeo.ponto([end,bai,"Goiânia","GO","Brasil"].join(", ")):null;
+    await savePerfil({loja_end:end,loja_bairro:bai,loja_cep:cep||null,loja_lat:p?p.lat:null,loja_lng:p?p.lng:null});perfil.loja_gps=false;admRender();
+    if(!p)toast("Endereço salvo, mas não achamos no mapa. Confira ou use \"Estou na loja\".")},"Endereço salvo ✓");
 }
+function gpsLoja(btn){
+  if(!navigator.geolocation){toast("Seu celular não deu a localização. Escreva o endereço.");return}
+  btn.disabled=true;btn.textContent="Pegando sua localização…";
+  navigator.geolocation.getCurrentPosition(async pos=>{const c=pos.coords;
+    if(c.accuracy>80){btn.disabled=false;btn.textContent="📍 Estou na loja: usar minha localização";
+      toast(`O GPS está impreciso agora (~${Math.round(c.accuracy)} m). Vá pra perto da porta, espere uns segundos e tente de novo.`);return}
+    const lat=+c.latitude.toFixed(6),lng=+c.longitude.toFixed(6);
+    let a=null;try{a=window.cxGeo&&cxGeo.endereco?await cxGeo.endereco(lat,lng):null}catch(e){}
+    const end=$("dl-lend").value.trim()||(a&&a.rua?[a.rua,a.num].filter(Boolean).join(", "):""),bai=$("dl-lbai").value.trim()||(a&&a.bairro)||perfil.loja_bairro||"";
+    safe(async()=>{await savePerfil({loja_lat:lat,loja_lng:lng,...(end?{loja_end:end}:{}),...(bai?{loja_bairro:bai}:{})});perfil.loja_gps=true;admRender();
+      if(!/\d/.test(end))toast("Ponto salvo pelo GPS ✓ Se quiser, complete o número no endereço pro motoboy.")},"Loja marcada no mapa pelo GPS ✓")},
+  ()=>{btn.disabled=false;btn.textContent="📍 Estou na loja: usar minha localização";toast("Não deu pra pegar a localização. Libere a localização pro Cadernex ou escreva o endereço.")},
+  {enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+V.addEventListener("input",e=>{if(e.target.id!=="dl-lcep")return;const el=e.target;el.value=fmtCep(el.value);const c=el.value.replace(/\D/g,"");if(c.length!==8)return;
+  fetch(`https://viacep.com.br/ws/${c}/json/`).then(r=>r.json()).then(d=>{if(!d||d.erro){toast("CEP não encontrado. Confira ou escreva o endereço.");return}
+    const en=$("dl-lend"),bi=$("dl-lbai");if(d.logradouro&&!/\d/.test(en.value)){en.value=d.logradouro+", ";en.focus();try{en.setSelectionRange(en.value.length,en.value.length)}catch(x){}}
+    if(d.bairro&&bi)bi.value=d.bairro}).catch(()=>{})});
 V.addEventListener("click",e=>{
   if(e.target.closest("[data-dlpixsw]")){if(perfil.loja_pix){if(confirm("Desligar? Os clientes não vão conseguir pedir da sua loja até você ligar de novo."))pixLigar(false)}else pixLigar(true);return}
   if(e.target.closest("[data-dlpixed]")){const f=$("dl-pixf");f.hidden=!f.hidden;if(!f.hidden){$("dl-pxt").value=pixInfo&&pixInfo.pix_tipo||(pixInfo&&pixInfo.cnpj?"cnpj":"cpf");$("dl-pxv").value=pixInfo&&pixInfo.pix_chave?fmtChave(pixInfo.pix_tipo,pixInfo.pix_chave):"";pxPh();$("dl-pxv").focus()}return}
@@ -212,6 +257,7 @@ V.addEventListener("click",e=>{
       if(typeof corrLoad==="function")corrLoad();await pedLojaLoad()},"Motoboy chamado! Avisamos quando alguém aceitar.");return}
   const im=e.target.closest("[data-dlimg]");if(im&&$("dl-adm")&&$("dl-adm").contains(im)){e.stopPropagation();imgAlvo=im.dataset.dlimg;$("dl-file3").click();return}
   if(e.target.closest("[data-dlend]")){salvaEnd();return}
+  {const g=e.target.closest("[data-dlgps]");if(g){gpsLoja(g);return}}
   if(e.target.closest("[data-dlpick]")){$("dl-file").click();return}
   const ab=e.target.closest("[data-dlab]");if(ab){const novo=!aberta();safe(async()=>{await savePerfil({loja_aberta:novo});admRender()},novo?"Loja aberta ✓":"Loja fechada");return}
   if(e.target.closest("[data-dlslug]")){const atual=perfil.loja_slug||slugDe(perfil.loja_nome);
@@ -231,6 +277,7 @@ V.addEventListener("click",e=>{
     const v=prompt("Cores (ou tamanhos) deste produto, separadas por vírgula. Ex.: Branco, Preto, Azul\nDeixe vazio pra tirar.",p.opcoes?p.opcoes.valores.join(", "):"");if(v===null)return;
     const op=opcoesDe(p.opcoes?p.opcoes.nome:(/\b(P|M|G|GG|\d{2})\b/.test(v)&&!/[a-z]{4}/i.test(v)?"Tamanho":"Cor"),v);
     safe(async()=>{const{error}=await sb.from("produtos").update({opcoes:op}).eq("id",p.id);if(error)throw /opcoes/.test(error.message||"")?Object.assign(error,{cxMsg:"Falta ativar as opções no banco (produtos-opcoes.sql)"}):error;p.opcoes=op;admRender()},op?"Opções salvas ✓":"Opções removidas");return}
+  if(e.target.closest("[data-dlfalta]")){const c=$("dl-cara");if(c){c.scrollIntoView({behavior:"smooth",block:"start"});c.classList.add("dl-pisca");setTimeout(()=>c.classList.remove("dl-pisca"),2400)}return}
   const pmo=e.target.closest("[data-dlpromo]");if(pmo){const p=meus.find(x=>x.id===pmo.dataset.dlpromo);if(!p)return;
     let upd;
     if(p.promo)upd={promo:false,preco_de:null};

@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="Motoqueiro Cadernex Entregas em Goiânia">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://cadernex.com.br/#org","name":"Cadernex Entregas","alternateName":"Cadernex","taxID":"70.019.938/0001-39","url":"https://cadernex.com.br/","logo":"https://cadernex.com.br/icon-512.png","image":"https://cadernex.com.br/motoqueiros-flyer.jpg","email":"suporte@cadernex.com.br","address":{"@type":"PostalAddress","addressLocality":"Goiânia","addressRegion":"GO","addressCountry":"BR"},"areaServed":{"@type":"City","name":"Goiânia"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://cadernex.com.br/#org","name":"Cadernex Entregas","alternateName":"Cadernex","taxID":"70.019.938/0001-39","url":"https://cadernex.com.br/","logo":"https://cadernex.com.br/icon-512.png","image":"https://cadernex.com.br/motoqueiros-flyer.jpg","email":"suporte@cadernex.com.br","telephone":"+55-62-98268-4289","address":{"@type":"PostalAddress","addressLocality":"Goiânia","addressRegion":"GO","addressCountry":"BR"},"areaServed":{"@type":"City","name":"Goiânia"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cadernex Entregas","url":"https://cadernex.com.br/","applicationCategory":"BusinessApplication","operatingSystem":"Android, iOS, Web","description":"App de entregas e delivery de Goiânia: peça motoboy, bike ou frete na hora e compre de lanchonetes, padarias, farmácias, açougues, ferragistas e outras lojas da cidade. O entregador coleta com código e entrega com código, com rastreio ao vivo por GPS e pagamento por Pix pelo app. Lojas têm delivery com cardápio, fotos, link próprio e Pix direto na conta, e despacham de moto, bike, picape ou caminhão. No fim de cada entrega, cliente, loja e entregador se avaliam. O entregador fica com 92% da corrida, direto no Pix do CPF. Promotores ganham 2% da taxa de cada loja que cadastram, por 24 meses.","publisher":{"@id":"https://cadernex.com.br/#org"},"areaServed":{"@type":"City","name":"Goiânia"},"inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}}</script>
 <link rel="manifest" href="/manifest-delivery.json">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -861,6 +861,9 @@ body.cx-print #cp-print{display:block!important}
 .dl-prodb .btn{flex:1}.dl-prodq{flex:none}
 .dl-cam{border-style:dashed!important;opacity:.92}.dl-camt{display:block;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(242,184,7,.12);color:inherit;line-height:1.4}
 .dl-canc{color:#dc2626!important;border-color:rgba(220,38,38,.4)!important;padding:8px 14px}
+.dl-ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.dl-ou::before,.dl-ou::after{content:"";flex:1;height:1px;background:var(--line)}
+.dl-falta{border:1.5px solid color-mix(in srgb,var(--accent) 60%,transparent)!important;background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.dl-pisca{animation:dlpisca .8s ease-in-out 3}
 /* promoções na página da loja */
 .dl-promo{display:flex;flex-direction:column;gap:8px}.dl-promo-h b{font-size:17px}
 .dl-promo-t{overflow-x:auto;scrollbar-width:none;display:flex;margin:0 -16px;padding:2px 16px 6px;-webkit-overflow-scrolling:touch}.dl-promo-t::-webkit-scrollbar{display:none}
@@ -1761,6 +1764,7 @@ html:not([data-app]) #au-entrar .inst-box{display:none!important}
       <div class="cf-sec">Ajuda</div>
       <div class="card stack" id="cf-suporte">
         <h2>Suporte</h2>
+        <a class="btn full" href="https://wa.me/5562982684289?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20o%20Cadernex" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;background:#25d366;color:#fff">WhatsApp (62) 98268-4289</a>
         <a class="btn ghost full" href="mailto:suporte@cadernex.com.br?subject=Suporte%20Cadernex" style="text-decoration:none;text-align:center">suporte@cadernex.com.br</a>
       </div>
       <a class="card maisbtn sobre-card" href="sobre.html"><img src="marca.svg" alt="" width="70" height="35"><span class="sobre-t"><b>Sobre o Cadernex</b><span>Nossa missão</span></span></a>
@@ -2028,7 +2032,7 @@ html:not([data-app]) #au-entrar .inst-box{display:none!important}
       <p class="hint rel-cont" style="margin:0"></p>
       <div class="card stack rg"><h2>Regras e privacidade</h2><p class="hint" style="margin:0">Como funciona, preço, cancelamento, o que não pode enviar e seus dados.</p>
         <div class="rg-links"><a class="link" href="regras.html">Regras completas</a><a class="link" href="privacidade.html">Política de privacidade</a><a class="link" href="contrato-lojista.pdf" target="_blank" rel="noopener">Contrato para lojistas (PDF)</a></div>
-        <p class="hint" style="margin:0">Suporte: suporte@cadernex.com.br</p></div>
+        <p class="hint" style="margin:0">Suporte: <a href="https://wa.me/5562982684289" target="_blank" rel="noopener">WhatsApp (62) 98268-4289</a> · suporte@cadernex.com.br</p></div>
       <button class="btn ghost full" type="button" data-go="config">Configurações, tema e sair</button>
     </div>
   </section>
