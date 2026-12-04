@@ -255,12 +255,17 @@ body:not(.cli) .so-cli{display:none!important}
 body:not(.promo) .so-promo{display:none!important}
 body.promo .tab:not(.so-promo){display:none!important}
 body.cli #timerCard,body.cli #hojeCard{display:none}
-.tipo-op{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tipo-op button{border:2px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;font:inherit}
-.tipo-op button b{font:700 18px var(--display)}
-.tipo-op button span{font-size:13px;color:var(--muted)}
-.tipo-op .tipo-largo{grid-column:1/-1}
+/* tipo de conta: lista alinhada, ícone à esquerda e a marcação à direita */
+.tipo-op{display:flex;flex-direction:column;gap:8px}
+.tipo-op button{border:2px solid var(--line);background:var(--bg);color:var(--fg);border-radius:14px;padding:12px 14px;text-align:left;display:grid;grid-template-columns:44px 1fr 22px;align-items:center;gap:12px;cursor:pointer;font:inherit;min-height:72px;transition:border-color .15s,background .15s}
+.tipo-op button::after{content:"";width:20px;height:20px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;justify-self:end}
+.tipo-op .tipo-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--surface);font-style:normal;font-size:22px;box-shadow:inset 0 0 0 1px var(--line)}
+.tipo-op button>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tipo-op button b{font:700 17px var(--display);line-height:1.15}
+.tipo-op button span{font-size:13px;line-height:1.35;color:var(--muted)}
 .tipo-op button[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tipo-op button[aria-checked="true"]::after{border:6px solid var(--accent);background:var(--surface)}
+.tipo-op button[aria-checked="true"] .tipo-ic{background:var(--accent);box-shadow:none}
 .disp-on{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .dot-on{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--good);margin-right:6px;box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 25%,transparent)}
 #co-nota,.pd-disp{display:flex;flex-direction:column;gap:2px}
@@ -1110,10 +1115,10 @@ html:not([data-app]) #au-entrar .inst-box{display:none!important}
         <h2 id="a-title" style="margin-bottom:12px">Entrar</h2>
         <form id="fAuth">
           <div id="a-tipo-w" hidden><div class="eyebrow" style="margin-bottom:6px">Você quer</div><div class="tipo-op" id="a-tipo" role="radiogroup">
-            <button type="button" role="radio" data-tipo="entregador" aria-checked="true"><b>Rodar</b><span>Sou entregador de bike, moto ou carro de frete</span></button>
-            <button type="button" role="radio" data-tipo="cliente" aria-checked="false"><b>Lojista · Delivery</b><span>Vendo pelo delivery da minha loja</span></button>
-            <button type="button" role="radio" data-tipo="comprar" aria-checked="false"><b>Cliente · Delivery</b><span>Peço comida e produtos das lojas daqui</span></button>
-            <button type="button" role="radio" data-tipo="promotor" aria-checked="false" class="tipo-largo"><b>Promover</b><span>Cadastro lojas no Cadernex, em qualquer cidade, e ganho 2% da taxa delas por 24 meses a partir da 2ª entrega, com saque toda semana no Pix</span></button></div></div>
+            <button type="button" role="radio" data-tipo="entregador" aria-checked="true"><i class="tipo-ic" aria-hidden="true">🛵</i><div><b>Rodar</b><span>Sou entregador de bike, moto ou carro de frete</span></div></button>
+            <button type="button" role="radio" data-tipo="cliente" aria-checked="false"><i class="tipo-ic" aria-hidden="true">🏪</i><div><b>Lojista · Delivery</b><span>Vendo pelo delivery da minha loja</span></div></button>
+            <button type="button" role="radio" data-tipo="comprar" aria-checked="false"><i class="tipo-ic" aria-hidden="true">🛍️</i><div><b>Cliente · Delivery</b><span>Peço comida e produtos das lojas daqui</span></div></button>
+            <button type="button" role="radio" data-tipo="promotor" aria-checked="false" class="tipo-largo"><i class="tipo-ic" aria-hidden="true">📣</i><div><b>Promover</b><span>Cadastro lojas em qualquer cidade e ganho 2% da taxa delas por 24 meses (a partir da 2ª entrega), com saque semanal no Pix</span></div></button></div></div>
           <label id="a-nome-w" hidden>Seu nome<input type="text" id="a-nome" autocomplete="name" placeholder="como quer ser chamado"></label>
           <label>E-mail<input type="email" id="a-email" autocomplete="email" required></label>
           <label>Senha<input type="password" id="a-senha" autocomplete="current-password" minlength="6" required></label>
