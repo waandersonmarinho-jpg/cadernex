@@ -23,12 +23,12 @@ if(APP!=="entregador"&&APP!=="loja"){
 .app-cli .hx-duo button{border-color:rgba(255,255,255,.22);background:rgba(14,30,60,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .app-cli .marca h1{font-size:clamp(17px,4.9vw,30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.app-cli .marca{min-width:0;flex:1}.app-cli .marca>div{min-width:0}.app-cli header{flex-wrap:nowrap;align-items:center}
 .marca img.ap-logo{width:46px;height:46px;border-radius:12px;box-shadow:0 0 0 1px var(--line)}`;
-    const mi=document.querySelector(".marca img");if(mi){mi.src="icon-del-azul-192.png";mi.className="ap-logo";mi.width=46;mi.height=46}
+    const mi=document.querySelector(".marca img");if(mi){mi.src="icon-del-v3-192.png";mi.className="ap-logo";mi.width=46;mi.height=46}
     const mh=document.querySelector(".marca h1");if(mh)mh.textContent="Cadernex Delivery";
     // conta de entregador ou loja aberta no app do cliente: o topo mostra o app certo de cada um
     const marcaPapel=()=>{if(typeof perfil==="undefined"||!perfil.tipo||!mi||!mh)return;
       const loja=!!(perfil.loja&&String(perfil.loja_nome||"").trim()),ent=perfil.tipo!=="cliente";
-      mi.src=ent?"icon-ent-192.png":loja?"icon-loja-azul-192.png":"icon-del-azul-192.png";mh.textContent=ent?"Cadernex":loja?"Cadernex Loja":"Cadernex Delivery"};
+      mi.src=ent?"icon-ent-v3-192.png":loja?"icon-loja-v3-192.png":"icon-del-v3-192.png";mh.textContent=ent?"Cadernex":loja?"Cadernex Loja":"Cadernex Delivery"};
     if(typeof aplicaPapel==="function"&&!aplicaPapel.cxCli){const o=aplicaPapel;window.aplicaPapel=function(){const r=o.apply(this,arguments);try{marcaPapel()}catch(e){}return r};window.aplicaPapel.cxCli=true}
     if(typeof uid!=="undefined"&&uid)marcaPapel();
     const ola=document.getElementById("ola");if(ola&&!(typeof uid!=="undefined"&&uid))ola.textContent="Pra quem pede";
@@ -46,7 +46,7 @@ if(APP!=="entregador"&&APP!=="loja"){
     // na raiz o App Delivery leva pra página dele (cada app instala no seu endereço); em /delivery instala ali mesmo
     const tcl=p.querySelector("[data-appcli]");
     if(tcl&&APP!=="delivery"){const l=document.createElement("a");l.className=tcl.className;l.href="delivery.html?baixar";l.innerHTML=tcl.innerHTML;tcl.replaceWith(l)}
-    if(APP==="delivery"){const ib=document.querySelector("#au-entrar .inst-box");if(ib){const b=ib.querySelector("b"),im=ib.querySelector("img");if(b)b.textContent="Baixe o Cadernex Delivery";if(im)im.src="/icon-del-azul-192.png"}}
+    if(APP==="delivery"){const ib=document.querySelector("#au-entrar .inst-box");if(ib){const b=ib.querySelector("b"),im=ib.querySelector("img");if(b)b.textContent="Baixe o Cadernex Delivery";if(im)im.src="/icon-del-v3-192.png"}}
     ["#mk","#lj-info",'.btn.ghost[data-cta="entregador"]',"#hx-car"].forEach(x=>p.querySelectorAll(x).forEach(e=>{if(!e.closest(".ap-como"))e.style.display="none"}));
     // ---- conteúdo pro cliente final ----
     st.textContent+=`.app-cli #s-auth :is(.ap-como,.cl-sec,.cl-calc,.cl-faq){--accent:#1d6fe0;--accent-ink:#ffffff;--accent-soft:#dce9fb}
@@ -108,11 +108,11 @@ if(APP!=="entregador"&&APP!=="loja"){
   return;
 }
 const ENT=APP==="entregador";
-const INFO=ENT?{nome:"Cadernex Entregador",ico:"/icon-ent-192.png",tipo:"entregador",
+const INFO=ENT?{nome:"Cadernex Entregador",ico:"/icon-ent-v3-192.png",tipo:"entregador",
     t:"Faça entregas no seu horário e receba no <span>Pix do seu CPF</span>",
     l:"Moto, bike ou frete. Fique disponível com um toque, aceite as corridas perto de você e receba a sua parte direto no Pix.",
     cta:"Criar conta de entregador",itens:["🔔 Alerta de corrida nova, com som","🗺️ Rota no Google Maps ou Waze","💸 Pagamento no Pix do seu CPF","🎓 Dá pra encaixar entre a faculdade e o trabalho"]}
-  :{nome:"Cadernex Loja",ico:"/icon-loja-azul-192.png",tipo:"cliente",
+  :{nome:"Cadernex Loja",ico:"/icon-loja-v3-192.png",tipo:"cliente",
     t:"O pedido chega <span>já pago</span> e o motoboy busca na sua loja",
     l:"Monte o cardápio no celular, receba os pedidos com alerta e o dinheiro cai na hora no Pix da loja. Sem mensalidade.",
     cta:"Cadastrar minha loja",itens:["🔔 Pedido novo com som e aviso no celular","🛵 Motoboy automático quando o pedido fica pronto","🏪 Retirada no balcão com código","💰 Pix direto na conta da loja"]};
