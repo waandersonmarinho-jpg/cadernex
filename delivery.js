@@ -302,15 +302,52 @@ const salvaCart=()=>{try{sessionStorage.setItem(CART_KEY,JSON.stringify(cart))}c
 async function lojasLoad(){if(!sb)return;
   if(!uid){if(!publico)return;const r=await sb.rpc("lojas_vitrine_publica");lojas=r.error?[]:(r.data||[]);if(!loja)cliRender();notasLojas();return}
   const r=await sb.rpc("lojas_publicas");lojas=r.error?[]:(r.data||[]).filter(l=>l.id!==uid);if(!loja)cliRender();notasLojas()}
+/* início do delivery: busca, categorias, banner que passa sozinho, ofertas (promoções reais das lojas) e a lista de lojas */
+const CATS=[["hamb","Hambúrguer",/hamb|lanch|burg|sandu/i],["pizza","Pizza",/pizz/i],["marmita","Marmitas",/marmit|restaur|comida|almo|self/i],["doces","Doces & Bolos",/doce|bolo|confeit|padar|brigad/i],
+  ["mercado","Mercado",/mercad|merceari|hortifr|emp[oó]ri|conveni|a[cç]ougu/i],["farmacia","Farmácia",/farm[aá]c|drogar/i],["bebidas","Bebidas",/bebid|distribu|adega|cervej/i],["acai","Açaí",/a[cç]a[ií]|sorvet/i]];
+const BANS=[["delivery-hero.jpg","Bateu a fome? A gente leva.","Pizza, lanche, mercado e mais · Pix pelo app e entrega com código"],
+  ["ban-burger.jpg","Bateu a fome? Cadernex leva! 🍔","Lanches das lojas de Goiânia, pagos no Pix pelo app"],
+  ["ban-pizza.jpg","Pizza quentinha na sua porta 🍕","O motoboy só entrega com o seu código de segurança"],
+  ["ban-acai.jpg","Açaí, doces e muito mais 🍧","Compre de quem é daqui e acompanhe a entrega no mapa"],
+  ["ban-marmita.jpg","Almoço sem sair de casa 🍱","Marmitas e comida caseira das lojas do seu bairro"]];
+let dlCat=null,dlBusca="",ofertas=null,banT=null,banPara=0;
 function cliRender(){
   const w=$("dl-cli");if(!w)return;
   if(loja)return cardRender();
   if(lojas==null){w.innerHTML=`<p class="hint">Carregando as lojas…</p>`;return}
-  w.innerHTML=`<div class="dl-hero"><img src="delivery-hero.jpg" alt="Motoboy do Cadernex Delivery com pizza, hambúrguer e sacolas prontas pra entrega" width="848" height="600" loading="lazy" decoding="async"><div class="dl-hero-t"><b>Bateu a fome? A gente leva.</b><span>Pizza, lanche, mercado e mais · Pix pelo app e entrega com código</span></div></div>`+(lojas.length?`<div class="card stack"><div><div class="eyebrow">Compre de quem é daqui</div><h2 style="margin:2px 0 0">Lojas no Cadernex</h2></div>
-    ${lojas.map(l=>`<button class="dl-lj" type="button" data-dlloja="${l.id}">${l.logo_v?logoHtml(l.id,l.nome,l.logo_v,"dl-lj-i dl-lj-logo"):`<span class="dl-lj-i">${IC.loja}</span>`}
-      <span class="dl-lj-t"><b>${esc(l.nome)}${window.cxNotaTxt&&cxNotaTxt(l.id)?` <span class="dl-nota">${cxNotaTxt(l.id)}</span>`:""}</b><small>${esc([l.ramo,l.bairro,l.horario].filter(Boolean).join(" · "))}</small></span>
-      <span class="dl-lj-s"><em class="dl-pill${l.aberta?" on":""}">${l.aberta?"Aberta":"Fechada"}</em><small>${l.produtos} produto${l.produtos==1?"":"s"}</small></span></button>`).join("")}</div>`:"");
+  w.innerHTML=`<label class="dl-busca"><span aria-hidden="true">🔎</span><input id="dl-busca" type="search" placeholder="Buscar lojas: lanche, açaí, farmácia…" autocomplete="off" value="${esc(dlBusca)}" aria-label="Buscar lojas"></label>
+  <div class="dl-cats" role="list">${CATS.map(([k,n])=>`<button type="button" role="listitem" class="dl-cat${dlCat===k?" on":""}" data-dlcat="${k}" aria-pressed="${dlCat===k}"><img src="cat-${k}.jpg" alt="" width="64" height="64" loading="lazy" decoding="async"><span>${n}</span></button>`).join("")}</div>
+  <div class="dl-ban-w"><div class="dl-ban" id="dl-ban">${BANS.map(([f,t,d],i)=>`<div class="dl-ban-s"><img src="${f}" alt="" width="848" height="600" ${i?'loading="lazy"':''} decoding="async"><div class="dl-hero-t"><b>${t}</b><span>${d}</span></div></div>`).join("")}</div>
+    <div class="dl-ban-d" aria-hidden="true">${BANS.map((_,i)=>`<i${i?"":' class="on"'}></i>`).join("")}</div></div>
+  <div id="dl-ofer"></div><div id="dl-ljs"></div>`;
+  ljsRender();oferRender();banLiga();
+  if(ofertas==null)oferLoad();
 }
+function ljsRender(){const w=$("dl-ljs");if(!w)return;
+  const cat=CATS.find(c=>c[0]===dlCat),q=dlBusca.trim().toLowerCase();
+  const ls=(lojas||[]).filter(l=>{const t=[l.nome,l.ramo,l.bairro].join(" ");return(!cat||cat[2].test(t))&&(!q||t.toLowerCase().includes(q))});
+  const tit=cat?cat[1]:q?"Resultado da busca":"Lojas no Cadernex";
+  w.innerHTML=`<div class="card stack"><div><div class="eyebrow">Compre de quem é daqui</div><h2 style="margin:2px 0 0">${esc(tit)}</h2></div>
+    ${ls.length?ls.map(l=>`<button class="dl-lj" type="button" data-dlloja="${l.id}">${l.logo_v?logoHtml(l.id,l.nome,l.logo_v,"dl-lj-i dl-lj-logo"):`<span class="dl-lj-i">${IC.loja}</span>`}
+      <span class="dl-lj-t"><b>${esc(l.nome)}${window.cxNotaTxt&&cxNotaTxt(l.id)?` <span class="dl-nota">${cxNotaTxt(l.id)}</span>`:""}</b><small>${esc([l.ramo,l.bairro,l.horario].filter(Boolean).join(" · "))}</small></span>
+      <span class="dl-lj-s"><em class="dl-pill${l.aberta?" on":""}">${l.aberta?"Aberta":"Fechada"}</em><small>${l.produtos} produto${l.produtos==1?"":"s"}</small></span></button>`).join("")
+    :`<p class="hint" style="margin:0">${cat?`Ainda não tem loja de ${esc(cat[1].toLowerCase())} no Cadernex. Conhece uma? Indica pra gente no WhatsApp (62) 98268-4289 😉`:"Nenhuma loja encontrada. Tente outra palavra."}</p>`}</div>`}
+async function oferLoad(){ofertas=[];
+  const ls=(lojas||[]).filter(l=>l.produtos>0).slice(0,12);
+  const rs=await Promise.all(ls.map(l=>sb.rpc("cardapio_publico",{lid:l.id}).then(r=>r.error?[]:(r.data||[]).filter(p=>p.promo).map(p=>({p,l}))).catch(()=>[])));
+  ofertas=rs.flat().sort((a,b)=>(b.l.aberta-a.l.aberta)||(pctDe(b.p)-pctDe(a.p))).slice(0,16);if(!loja)oferRender()}
+function oferRender(){const w=$("dl-ofer");if(!w)return;if(!ofertas||!ofertas.length){w.innerHTML="";return}
+  w.innerHTML=`<section class="dl-promo" aria-label="Ofertas"><div class="dl-promo-h"><b>Ofertas imperdíveis 🔥</b></div><div class="dl-promo-t dl-ofer-t"><div class="dl-promo-i">${ofertas.map(({p,l})=>`<button type="button" class="dl-pmc" data-dloferta="${l.id}|${p.id}" aria-label="${esc(p.nome)}, ${brl(Number(p.preco))}, ${esc(l.nome)}">
+    <span class="dl-pmf">${p.foto_v?`<img src="${esc(fotoUrl(l.id,p))}" alt="" loading="lazy">`:`<span aria-hidden="true">🔥</span>`}</span>${pctDe(p)?`<span class="dl-pmd">-${pctDe(p)}%</span>`:""}
+    <span class="dl-pmt"><b>${esc(p.nome)}</b><small class="dl-of-lj">${esc(l.nome)}</small>${deDe(p)?`<s>${brl(deDe(p))}</s>`:""}<span class="num">${brl(Number(p.preco))}</span></span></button>`).join("")}</div></div></section>`}
+// banner: passa sozinho a cada 5 s; com o dedo nele, espera; fora da tela, para
+function banLiga(){if(banT)return;banT=setInterval(()=>{const b=$("dl-ban");if(!b){clearInterval(banT);banT=null;return}
+  const r=b.getBoundingClientRect();if(document.hidden||Date.now()<banPara||r.bottom<0||r.top>innerHeight||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const n=b.children.length,i=Math.round(b.scrollLeft/b.clientWidth);b.scrollTo({left:((i+1)%n)*b.clientWidth,behavior:"smooth"})},5000)}
+document.addEventListener("scroll",e=>{const b=e.target;if(!b||b.id!=="dl-ban")return;const i=Math.round(b.scrollLeft/b.clientWidth);
+  b.parentElement.querySelectorAll(".dl-ban-d i").forEach((d,k)=>d.classList.toggle("on",k===i))},{capture:true,passive:true});
+["pointerdown","touchstart"].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest("#dl-ban"))banPara=Date.now()+8000},{passive:true}));
+document.addEventListener("input",e=>{if(e.target.id!=="dl-busca")return;dlBusca=e.target.value;ljsRender()});
 async function abrirLoja(id){if(publico&&$("vt-sub"))$("vt-sub").textContent="Cardápio da loja";
   for(let i=0;i<40&&!sb;i++)await new Promise(r=>setTimeout(r,150));if(!sb)return;
   if(!UUID.test(id)){id=await idDoLink(id);if(!id){if(publico)$("dl-cli").innerHTML=`<div class="card"><p class="hint" style="margin:0">Não achamos essa loja. Confira o link com a loja.</p></div>`;else toast("Não achamos essa loja");return}}
@@ -543,6 +580,9 @@ function enviar(){
 document.addEventListener("click",e=>{
   if(e.target.closest("#pc-tenho-loja2")){window.cxNavUser=Date.now();go("perfilc");const b=$("pc-tenho-loja");if(b)setTimeout(()=>b.click(),50);return}
   if(!e.target.closest("#dl-cli"))return;
+  const ct=e.target.closest("[data-dlcat]");if(ct){dlCat=dlCat===ct.dataset.dlcat?null:ct.dataset.dlcat;document.querySelectorAll("[data-dlcat]").forEach(b=>{const on=b.dataset.dlcat===dlCat;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});ljsRender();
+    if(dlCat){const w=$("dl-ljs");if(w)w.scrollIntoView({behavior:"smooth",block:"start"})}return}
+  const of=e.target.closest("[data-dloferta]");if(of){const[l,pr]=of.dataset.dloferta.split("|");abrirLoja(l).then(()=>{if(loja&&loja.id===l)prodAbre(pr)});return}
   const lj=e.target.closest("[data-dlloja]");if(lj){abrirLoja(lj.dataset.dlloja);return}
   if(e.target.closest("[data-dlvolta]")){loja=null;if(publico&&$("vt-sub"))$("vt-sub").textContent="Lojas de Goiânia";cliRender();scrollTo(0,0);if(lojas==null)lojasLoad();return}
   const ir=e.target.closest("[data-dlir]");if(ir){$("dl-sec-"+ir.dataset.dlir)?.scrollIntoView({behavior:"smooth",block:"start"});return}
