@@ -253,7 +253,9 @@ function buscaMapa(el){
 function destLimpa(){if(nav.on)navFim(true);dDest=null;dRt=null;try{localStorage.removeItem(NAVK)}catch(e){}if(dDestMk){dDestMk.remove();dDestMk=null}if(dRota){dRota.remove();dRota=null}if(dDestCard){dDestCard.remove();dDestCard=null}
   if(dRot.el)dRot.el.classList.remove("tem-dest")}
 async function destPoe(d,volta){if(!dMapEnt)return;destLimpa();dDest=d;if(!volta)navGuarda(false);else try{localStorage.setItem(NAVK,JSON.stringify({d,on:false,t:Date.now()}))}catch(e){}
-  dDestMk=L.marker([d.lat,d.lng],{icon:L.divIcon({className:"rdest-pin",html:"<span>📍</span>",iconSize:[34,34],iconAnchor:[17,32]}),title:d.nome,zIndexOffset:900}).addTo(dMapEnt);
+  // ponto de chegada: o 📍 com o nome do lugar embaixo (ex.: o nome do açaí)
+  const nm=String(d.nome||"").split(",")[0].slice(0,32);
+  dDestMk=L.marker([d.lat,d.lng],{icon:L.divIcon({className:"rdest-pin",html:`<div class="rdest-pw"><span class="rdest-ic">📍</span><b class="rdest-nm">🏁 ${esc(nm)}</b></div>`,iconSize:[1,1],iconAnchor:[0,0]}),title:d.nome,zIndexOffset:900}).addTo(dMapEnt);
   const el=dRot.el;el.classList.add("tem-dest");
   const c=document.createElement("div");c.className="rdest";dDestCard=c;el.appendChild(c);if(L.DomEvent){L.DomEvent.disableClickPropagation(c);L.DomEvent.disableScrollPropagation(c)}
   const fora=`<small class="rdest-f">Abrir em: <a href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}&travelmode=driving" target="_blank" rel="noopener">Google Maps</a> · <a href="https://waze.com/ul?ll=${d.lat},${d.lng}&navigate=yes" target="_blank" rel="noopener">Waze</a></small>`;
@@ -311,7 +313,7 @@ function navTick(eu,forca){if(!nav.on||!dRt||!eu||!nav.top)return;
   const ate=Math.max(0,nav.cum[Math.min(px.i,nav.cum.length-1)]-b.ao);
   nav.top.innerHTML=`<span class="rnav-s">${SETA[px.tipo]||"↑"}</span><div><b>${dTxt(ate)}</b><small>${esc(px.txt)}</small></div>`;
   const seg=dRt.s*(resta/(dRt.m||1)),min=Math.max(1,Math.round(seg/60)),cheg=new Date(Date.now()+seg*1000);
-  nav.bot.innerHTML=`<div class="rnav-i"><b>${min} min</b><small>${dTxt(resta)} · chegada ${String(cheg.getHours()).padStart(2,"0")}:${String(cheg.getMinutes()).padStart(2,"0")}</small></div>
+  nav.bot.innerHTML=`<div class="rnav-i"><b>${min} min</b><small>${dTxt(resta)} · chegada ${String(cheg.getHours()).padStart(2,"0")}:${String(cheg.getMinutes()).padStart(2,"0")}</small>${dDest?`<small class="rnav-dst">🏁 ${esc(String(dDest.nome||"").split(",")[0])}</small>`:""}</div>
     <button type="button" class="rnav-voz" aria-label="${nav.voz?"Desligar a voz":"Ligar a voz"}">${nav.voz?"🔊":"🔇"}</button><button type="button" class="rnav-fim">Encerrar</button>`;
   // voz: avisa a uns 250 m e de novo na hora da manobra
   if(px.tipo!=="chegada"){if(ate<=260&&ate>60&&!nav.falou[px.i+"l"]){nav.falou[px.i+"l"]=1;fala(`Em ${dFala(ate)}, ${px.txt.charAt(0).toLowerCase()+px.txt.slice(1)}`)}
