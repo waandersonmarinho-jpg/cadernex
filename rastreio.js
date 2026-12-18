@@ -78,14 +78,14 @@ const SVG_BUS='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true
 /* ---------- tipos de mapa: padrão, relevo e satélite (a escolha fica salva neste celular) ---------- */
 function camadas(map){
   map.options.maxZoom=20;
-  const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-  const rel=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:17,subdomains:"abc",attribution:'© OpenStreetMap · © <a href="https://opentopomap.org">OpenTopoMap</a>'});
+  const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,keepBuffer:1,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  const rel=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:17,keepBuffer:1,subdomains:"abc",attribution:'© OpenStreetMap · © <a href="https://opentopomap.org">OpenTopoMap</a>'});
   // satélite com nome das ruas por cima (híbrido). Imagem até o zoom 18 (o que existe em Goiânia); acima disso só amplia
   const esri=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
   const sat=L.layerGroup([
-    L.tileLayer(esri("World_Imagery"),{maxZoom:20,maxNativeZoom:18,attribution:"Imagens © Esri"}),
-    L.tileLayer(esri("Reference/World_Transportation"),{maxZoom:20,maxNativeZoom:18,pane:"overlayPane",opacity:.85}),
-    L.tileLayer(esri("Reference/World_Boundaries_and_Places"),{maxZoom:20,maxNativeZoom:18,pane:"overlayPane"})]);
+    L.tileLayer(esri("World_Imagery"),{maxZoom:20,maxNativeZoom:18,keepBuffer:1,attribution:"Imagens © Esri"}),
+    L.tileLayer(esri("Reference/World_Transportation"),{maxZoom:20,maxNativeZoom:18,keepBuffer:1,pane:"overlayPane",opacity:.85}),
+    L.tileLayer(esri("Reference/World_Boundaries_and_Places"),{maxZoom:20,maxNativeZoom:18,keepBuffer:1,pane:"overlayPane"})]);
   // miniatura de cada tipo: o pedaço do mapa onde a pessoa está agora
   const mini=k=>{const c=map.getCenter(),z=Math.min(15,Math.max(11,Math.round(map.getZoom()-1))),n=2**z,x=Math.floor((c.lng+180)/360*n),
       rd=c.lat*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(rd)+1/Math.cos(rd))/Math.PI)/2*n);
@@ -308,6 +308,7 @@ function navTick(eu,forca){if(!nav.on||!dRt||!eu||!nav.top)return;
   if(b.d>55&&(eu.prec||99)<45){if(++nav.fora>=3){nav.fora=0;navRecalc(eu)}}else nav.fora=0;
   if(dRota&&b.pt)dRota.setLatLngs([b.pt,...dRt.linha.slice(b.s+1)]);
   if(resta<35){nav.top.innerHTML=`<span class="rnav-s">🏁</span><div><b>Você chegou</b><small>${esc(dDest?dDest.nome:"")}</small></div>`;
+    nav.bot.innerHTML=`<div class="rnav-i"><b>Chegou</b><small>🏁 ${esc(dDest?String(dDest.nome||"").split(",")[0]:"")}</small></div><button type="button" class="rnav-fim">Encerrar</button>`;
     if(!nav.falou.fim){nav.falou.fim=1;fala("Você chegou ao destino");setTimeout(()=>{if(nav.on)navFim(true);destLimpa()},6000)}return}
   const px=(dRt.passos||[]).find(p=>p.i>b.s&&p.tipo!=="chegada")||{i:dRt.linha.length-1,txt:"Chegada ao destino",tipo:"chegada"};
   const ate=Math.max(0,nav.cum[Math.min(px.i,nav.cum.length-1)]-b.ao);
