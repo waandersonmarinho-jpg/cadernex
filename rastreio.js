@@ -210,8 +210,9 @@ const dEnd={lat:null,lng:null,em:0,busy:false,txt:"",bar:null};
 function endAtualiza(el,eu){
   if(!dEnd.bar||!el.contains(dEnd.bar)){const b=document.createElement("div");b.className="rend";b.innerHTML=`<span class="rend-p" aria-hidden="true"></span><div><b>Localizando endereço…</b><small></small></div>`;el.appendChild(b);dEnd.bar=b;
     if(window.L&&L.DomEvent){L.DomEvent.disableClickPropagation(b);L.DomEvent.disableScrollPropagation(b)}}
-  const longe=dEnd.lat==null||metros(dEnd.lat,dEnd.lng,eu.lat,eu.lng)>60;
-  if(dEnd.busy||!longe||Date.now()-dEnd.em<15000||!window.cxGeo||!cxGeo.endereco)return;
+  // navegando: atualiza o nome da rua mais vezes (a cada ~40 m, no máximo a cada 6 s)
+  const longe=dEnd.lat==null||metros(dEnd.lat,dEnd.lng,eu.lat,eu.lng)>(nav.on?40:60);
+  if(dEnd.busy||!longe||Date.now()-dEnd.em<(nav.on?6000:15000)||!window.cxGeo||!cxGeo.endereco)return;
   dEnd.busy=true;dEnd.em=Date.now();
   cxGeo.endereco(eu.lat,eu.lng).then(a=>{dEnd.busy=false;if(!a)return;dEnd.lat=eu.lat;dEnd.lng=eu.lng;
     const b=dEnd.bar;if(!b)return;b.querySelector("b").textContent=a.rua?(a.rua+(a.num?", "+a.num:"")):(a.bairro||"Endereço não encontrado");

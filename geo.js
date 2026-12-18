@@ -56,11 +56,14 @@
       case"continue":case"new name":return`Continue${md&&md!=="straight"?" "+lado:" em frente"}${rua}`;
       case"merge":return`Entre${rua||" na via"}`;case"fork":return`Na bifurcação, mantenha-se ${lado}${rua}`;
       case"end of road":case"turn":default:return md==="uturn"?`Faça o retorno${rua}`:lado?`Vire ${lado}${rua}`:`Siga${rua}`}};
+  // o serviço de rotas escreve em português de Portugal: troca pro jeito daqui
+  const br=t=>t.replace(/rotundas?/gi,m=>/s$/i.test(m)?"rotatórias":"rotatória").replace(/saia na saída (\d+)\s*[ºª°]?/gi,"pegue a $1ª saída").replace(/\bsaída (\d+)\s*[ºª°]/gi,"$1ª saída")
+    .replace(/\bem direcção\b/gi,"em direção").replace(/\bauto-?estrada\b/gi,"rodovia");
   const tipoDe=t=>/retorno|uturn/i.test(t)?"retorno":/rotat[oó]ria/i.test(t)?"rotatoria":/chegou|destino/i.test(t)?"chegada":/levemente à direita|mantenha-se à direita/i.test(t)?"dir-leve":/levemente à esquerda|mantenha-se à esquerda/i.test(t)?"esq-leve":/direita/i.test(t)?"dir":/esquerda/i.test(t)?"esq":"reto";
   async function rota(a,b){
     if(KEY){try{const r=await prazo(`https://api.geoapify.com/v1/routing?mode=drive&lang=pt&details=instruction_details&waypoints=${a.lat},${a.lng}|${b.lat},${b.lng}&apiKey=${KEY}`);
       if(r.ok){const f=((await r.json()).features||[])[0];if(f&&f.properties.distance>0){const g=f.geometry,ls=g.type==="MultiLineString"?g.coordinates[0]:g.coordinates;
-        const leg=(f.properties.legs||[])[0]||{},passos=(leg.steps||[]).map(x=>{const t=(x.instruction&&x.instruction.text)||"";return{i:x.from_index||0,m:x.distance||0,txt:t,tipo:tipoDe(t)}});
+        const leg=(f.properties.legs||[])[0]||{},passos=(leg.steps||[]).map(x=>{const t=br((x.instruction&&x.instruction.text)||"");return{i:x.from_index||0,m:x.distance||0,txt:t,tipo:tipoDe(t)}});
         return{m:f.properties.distance,s:f.properties.time,linha:ls.map(c=>[c[1],c[0]]),passos}}}}catch(e){}}
     try{const r=await prazo(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson&steps=true`);
       const d=await r.json(),x=d.routes&&d.routes[0];if(x){const linha=x.geometry.coordinates.map(c=>[c[1],c[0]]);
