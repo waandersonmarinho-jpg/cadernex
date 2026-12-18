@@ -255,7 +255,11 @@ $("fCfg").onsubmit=e=>{e.preventDefault();safe(()=>savePerfil({meta:num($("c-met
 /* volta a sincronizar quando o app volta pra tela (ex.: usou em outro celular) */
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid)loadAll()});
 
-if("serviceWorker" in navigator){const tinha=!!navigator.serviceWorker.controller;let rec=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(tinha&&!rec&&!document.querySelector("input:focus,textarea:focus")){rec=true;location.reload()}});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+if("serviceWorker" in navigator){const tinha=!!navigator.serviceWorker.controller;let rec=false;let pend=false;const seguro=()=>!document.querySelector("input:focus,textarea:focus,.navegando,#co-dmap-w.cheio,html.dl-trava");
+  // versão nova chegou: recarrega só quando ninguém está digitando, navegando ou com o mapa em tela cheia (senão espera)
+  const tenta=()=>{if(pend&&!rec&&seguro()){rec=true;location.reload()}};
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!tinha)return;pend=true;tenta()});setInterval(tenta,20000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")tenta()});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
   const busca=()=>{try{reg.update().catch(()=>{})}catch(e){}};busca();setInterval(busca,30*60e3);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")busca()})}).catch(()=>{});
   // celular preso numa versão velha (tela de uma versão com código de outra): apaga a memória do app e recarrega, no máximo 1x por hora

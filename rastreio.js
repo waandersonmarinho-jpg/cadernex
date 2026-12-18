@@ -218,6 +218,13 @@ function endAtualiza(el,eu){
     const ba=a.rua?a.bairro:"",ci=a.cidade&&ba.toLowerCase()!==a.cidade.toLowerCase()?a.cidade:"";b.querySelector("small").textContent=[ba,ci].filter(Boolean).join(" · ")}).catch(()=>{dEnd.busy=false})}
 /* ---------- busca de endereço no mapa do motoqueiro (como nos apps de GPS): mostra o ponto, o caminho, a distância e abre no Google Maps ou Waze ---------- */
 let dDest=null,dDestMk=null,dRota=null,dDestCard=null,dRt=null;
+// o trajeto fica guardado neste celular: se o app fechar ou recarregar, ele volta com o destino e a navegação
+const NAVK="cx-nav";
+const navGuarda=on=>{try{if(dDest)localStorage.setItem(NAVK,JSON.stringify({d:dDest,on:!!on,t:Date.now()}));else localStorage.removeItem(NAVK)}catch(e){}};
+async function navRestaura(el){let g=null;try{g=JSON.parse(localStorage.getItem(NAVK)||"null")}catch(e){}
+  if(!g||!g.d||Date.now()-g.t>3*3600e3){try{localStorage.removeItem(NAVK)}catch(e){}return}
+  const i=el.querySelector(".rbusca input"),x=el.querySelector(".rbusca-x");if(i)i.value=g.d.nome||"";if(x)x.hidden=false;
+  await destPoe(g.d,true);if(g.on&&dRt&&dDest)navInicia()}
 function buscaMapa(el){
   const bw=document.createElement("div");bw.className="rbusca";
   bw.innerHTML=`<label class="rbusca-i"><span aria-hidden="true">🔎</span><input type="search" placeholder="Buscar endereço" enterkeyhint="search" autocomplete="off" aria-label="Buscar endereço no mapa"><button type="button" class="rbusca-x" hidden aria-label="Limpar a busca">✕</button></label><div class="rbusca-l" role="listbox" hidden></div>`;
@@ -240,10 +247,11 @@ function buscaMapa(el){
     const a=p.address||{};inp.value=b.querySelector("b").textContent;fecha();inp.blur();
     destPoe({lat:+p.lat,lng:+p.lon,nome:inp.value,sub:b.querySelector("small").textContent})});
   document.addEventListener("pointerdown",e=>{if(!bw.contains(e.target))fecha()},true);
+  setTimeout(()=>navRestaura(el),400);
 }
-function destLimpa(){if(nav.on)navFim(true);dDest=null;dRt=null;if(dDestMk){dDestMk.remove();dDestMk=null}if(dRota){dRota.remove();dRota=null}if(dDestCard){dDestCard.remove();dDestCard=null}
+function destLimpa(){if(nav.on)navFim(true);dDest=null;dRt=null;try{localStorage.removeItem(NAVK)}catch(e){}if(dDestMk){dDestMk.remove();dDestMk=null}if(dRota){dRota.remove();dRota=null}if(dDestCard){dDestCard.remove();dDestCard=null}
   if(dRot.el)dRot.el.classList.remove("tem-dest")}
-async function destPoe(d){if(!dMapEnt)return;destLimpa();dDest=d;
+async function destPoe(d,volta){if(!dMapEnt)return;destLimpa();dDest=d;if(!volta)navGuarda(false);else try{localStorage.setItem(NAVK,JSON.stringify({d,on:false,t:Date.now()}))}catch(e){}
   dDestMk=L.marker([d.lat,d.lng],{icon:L.divIcon({className:"rdest-pin",html:"<span>📍</span>",iconSize:[34,34],iconAnchor:[17,32]}),title:d.nome,zIndexOffset:900}).addTo(dMapEnt);
   const el=dRot.el;el.classList.add("tem-dest");
   const c=document.createElement("div");c.className="rdest";dDestCard=c;el.appendChild(c);if(L.DomEvent){L.DomEvent.disableClickPropagation(c);L.DomEvent.disableScrollPropagation(c)}
@@ -277,7 +285,7 @@ function navProj(eu){const l=dRt.linha,c=nav.cum,ini=Math.max(0,nav.ult-8),fim=M
     const t=L2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0,px=ax+t*dx,py=ay+t*dy,d=Math.hypot(px,py);
     if(d<b.d)b={s:i,ao:c[i]+t*(c[i+1]-c[i]),d,pt:[l[i][0]+t*(l[i+1][0]-l[i][0]),l[i][1]+t*(l[i+1][1]-l[i][1])]}}
   return b}
-function navInicia(){if(!dRt||!dEu||!dMapEnt)return;const el=dRot.el,w=$("co-dmap-w");navPrepara(dRt);nav.on=true;
+function navInicia(){if(!dRt||!dEu||!dMapEnt||nav.on)return;const el=dRot.el,w=$("co-dmap-w");navPrepara(dRt);nav.on=true;navGuarda(true);
   if(w&&!w.classList.contains("cheio")){const fb=el.querySelector(".rfull");if(fb)fb.click()}
   el.classList.add("navegando");if(!dRot.on)rotLiga(true);if(dSeg)dSeg.em=0;dMapEnt.setZoom(17);
   nav.top=document.createElement("div");nav.top.className="rnav-top";nav.top.setAttribute("role","status");nav.top.setAttribute("aria-live","polite");
@@ -287,7 +295,7 @@ function navInicia(){if(!dRt||!dEu||!dMapEnt)return;const el=dRot.el,w=$("co-dma
     else if(e.target.closest(".rnav-voz")){nav.voz=!nav.voz;try{localStorage.setItem("cx-nav-voz",nav.voz?"1":"0")}catch(x){}if(!nav.voz&&window.speechSynthesis)speechSynthesis.cancel();navTick(dEu,true)}});
   const p1=(dRt.passos||[]).find(p=>p.i>0);fala(p1?`Rota iniciada. ${p1.txt}`:"Rota iniciada. Siga em frente");nav.falou[p1?p1.i+"l":"x"]=1;
   navTick(dEu,true)}
-function navFim(silencioso){nav.on=false;const el=dRot.el;if(el)el.classList.remove("navegando");if(nav.top){nav.top.remove();nav.top=null}if(nav.bot){nav.bot.remove();nav.bot=null}
+function navFim(silencioso){nav.on=false;if(dDest)navGuarda(false);const el=dRot.el;if(el)el.classList.remove("navegando");if(nav.top){nav.top.remove();nav.top=null}if(nav.bot){nav.bot.remove();nav.bot=null}
   if(window.speechSynthesis)speechSynthesis.cancel();if(!silencioso&&dDest&&dDestMk)destPoe(dDest)}
 async function navRecalc(eu){if(Date.now()-nav.recalc<12000||!dDest)return;nav.recalc=Date.now();fala("Recalculando a rota");
   let rt=null;try{rt=await cxGeo.rota({lat:eu.lat,lng:eu.lng},dDest)}catch(e){}if(!rt||!nav.on)return;
