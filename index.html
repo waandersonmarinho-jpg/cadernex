@@ -369,6 +369,27 @@ body.cli #timerCard,body.cli #hojeCard{display:none}
 .rend>div{display:flex;flex-direction:column;min-width:0}.rend b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rend small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rend-p{flex:none;width:12px;height:12px;border-radius:50%;background:#3b82f6;box-shadow:0 0 0 4px rgba(59,130,246,.25)}
 #co-dmap .rseg{bottom:74px}
+/* busca de endereço no mapa (estilo GPS) */
+.rbusca{position:absolute;z-index:1001;top:12px;left:12px;right:68px}
+.rbusca-i{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;height:44px;padding:0 6px 0 14px;margin:0;border-radius:999px;background:var(--surface);color:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.18),0 6px 16px rgba(0,0,0,.14)}
+.rbusca-i input{flex:1;min-width:0;width:auto;height:100%;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0;color:var(--fg);font:500 15px var(--body,inherit);outline:none}
+.rbusca-i input::-webkit-search-cancel-button{display:none}
+.rbusca-x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--line);color:var(--fg);font-size:14px;cursor:pointer}
+.rbusca-l{margin-top:6px;border-radius:14px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.28);overflow:auto;max-height:min(260px,50vh)}
+.rbusca-l[hidden]{display:none}
+.rbusca-l button{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:1px;padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+.rbusca-l button:last-child{border-bottom:0}.rbusca-l button:active{background:var(--accent-soft)}
+.rbusca-l b{font-size:14px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rbusca-l small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbusca-m{margin:0;padding:12px 14px;font-size:13px;color:var(--muted)}
+.rdest{position:absolute;z-index:1000;left:10px;right:10px;bottom:74px;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface);color:var(--fg);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.rdest-t{display:flex;flex-direction:column;min-width:0}.rdest-t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdest-t small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdest-a{display:flex;gap:8px;align-items:center}
+.rdest-b{flex:1;text-align:center;padding:8px 6px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:700 13px var(--body,inherit);text-decoration:none}
+.rdest-b+.rdest-b{background:#33ccff;color:#062033}
+.rdest-x{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:var(--line);color:var(--fg);cursor:pointer}
+#co-dmap.tem-dest .rseg{bottom:182px}#co-dmap.tem-dest .ctl-camadas{bottom:176px}
+.rdest-pin{background:none;border:0}.rdest-pin span{display:block;font-size:30px;line-height:34px;text-align:center;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.dmap-rot .rdest-pin>*{transform:rotate(var(--mrot,0deg));transform-origin:50% 100%}
 .map-natural .leaflet-tile-pane{filter:none!important}
 /* mapas: seletor de tipo (Padrão, Relevo, Satélite) com miniatura, créditos discretos e movimento suave */
 .rcam{position:relative;margin:0 0 12px 12px!important}.rcam .rcam-b{color:var(--fg)}

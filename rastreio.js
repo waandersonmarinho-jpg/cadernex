@@ -65,7 +65,7 @@ const PAUSA=20000;
 function seguidor(el,voltar,rot){
   const st={em:0},b=document.createElement("button");b.type="button";b.className="rseg";b.hidden=true;b.textContent=rot||"◎ Seguir o entregador";
   b.addEventListener("click",ev=>{ev.stopPropagation();st.em=0;b.hidden=true;voltar()});
-  ["touchstart","mousedown","wheel"].forEach(t=>el.addEventListener(t,ev=>{if(ev.target===b)return;st.em=Date.now();b.hidden=false},{passive:true}));
+  ["touchstart","mousedown","wheel"].forEach(t=>el.addEventListener(t,ev=>{if(ev.target===b||(ev.target.closest&&ev.target.closest(".rbusca,.rdest")))return;st.em=Date.now();b.hidden=false},{passive:true}));
   el.appendChild(b);if(window.L&&L.DomEvent){L.DomEvent.disableClickPropagation(b);L.DomEvent.disableScrollPropagation(b)}
   st.livre=()=>{if(st.em&&Date.now()-st.em>PAUSA){st.em=0;b.hidden=true}return!st.em};
   return st;
@@ -216,6 +216,51 @@ function endAtualiza(el,eu){
   cxGeo.endereco(eu.lat,eu.lng).then(a=>{dEnd.busy=false;if(!a)return;dEnd.lat=eu.lat;dEnd.lng=eu.lng;
     const b=dEnd.bar;if(!b)return;b.querySelector("b").textContent=a.rua?(a.rua+(a.num?", "+a.num:"")):(a.bairro||"Endereço não encontrado");
     const ba=a.rua?a.bairro:"",ci=a.cidade&&ba.toLowerCase()!==a.cidade.toLowerCase()?a.cidade:"";b.querySelector("small").textContent=[ba,ci].filter(Boolean).join(" · ")}).catch(()=>{dEnd.busy=false})}
+/* ---------- busca de endereço no mapa do motoqueiro (como nos apps de GPS): mostra o ponto, o caminho, a distância e abre no Google Maps ou Waze ---------- */
+let dDest=null,dDestMk=null,dRota=null,dDestCard=null;
+function buscaMapa(el){
+  const bw=document.createElement("div");bw.className="rbusca";
+  bw.innerHTML=`<label class="rbusca-i"><span aria-hidden="true">🔎</span><input type="search" placeholder="Buscar endereço" enterkeyhint="search" autocomplete="off" aria-label="Buscar endereço no mapa"><button type="button" class="rbusca-x" hidden aria-label="Limpar a busca">✕</button></label><div class="rbusca-l" role="listbox" hidden></div>`;
+  el.appendChild(bw);if(window.L&&L.DomEvent){L.DomEvent.disableClickPropagation(bw);L.DomEvent.disableScrollPropagation(bw)}
+  const inp=bw.querySelector("input"),lst=bw.querySelector(".rbusca-l"),x=bw.querySelector(".rbusca-x");let t=null,seq=0,res=[];
+  const fecha=()=>{lst.hidden=true};
+  const procura=async()=>{const q=inp.value.trim();x.hidden=!q;if(q.length<3){fecha();return}const n=++seq;
+    const qq=/goi[aâ]nia|aparecida|senador|trindade|anápolis|anapolis|\bgo\b/i.test(q)?q:q+", Goiânia, GO";
+    lst.hidden=false;lst.innerHTML=`<p class="rbusca-m">Procurando…</p>`;
+    let l=[];try{l=window.cxGeo?await cxGeo.busca(qq,5):[]}catch(e){}if(n!==seq)return;
+    res=(l||[]).filter(p=>p&&p.lat);
+    lst.innerHTML=res.length?res.map((p,i)=>{const a=p.address||{},t1=p.name||[a.road,a.house_number].filter(Boolean).join(", ")||String(p.display_name||"").split(",")[0],
+        t2=[a.suburb||a.neighbourhood||a.city_district,a.city].filter(Boolean).join(" · ")||String(p.display_name||"").split(",").slice(1,3).join(",");
+        return`<button type="button" role="option" data-i="${i}"><b>${esc(t1)}</b><small>${esc(t2)}</small></button>`}).join("")
+      :`<p class="rbusca-m">Nada encontrado. Tente rua e número, ou o nome do lugar.</p>`};
+  inp.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(procura,450)});
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(t);procura()}});
+  x.addEventListener("click",()=>{inp.value="";x.hidden=true;fecha();destLimpa()});
+  lst.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;const p=res[+b.dataset.i];if(!p)return;
+    const a=p.address||{};inp.value=b.querySelector("b").textContent;fecha();inp.blur();
+    destPoe({lat:+p.lat,lng:+p.lon,nome:inp.value,sub:b.querySelector("small").textContent})});
+  document.addEventListener("pointerdown",e=>{if(!bw.contains(e.target))fecha()},true);
+}
+function destLimpa(){dDest=null;if(dDestMk){dDestMk.remove();dDestMk=null}if(dRota){dRota.remove();dRota=null}if(dDestCard){dDestCard.remove();dDestCard=null}
+  if(dRot.el)dRot.el.classList.remove("tem-dest")}
+async function destPoe(d){if(!dMapEnt)return;destLimpa();dDest=d;
+  dDestMk=L.marker([d.lat,d.lng],{icon:L.divIcon({className:"rdest-pin",html:"<span>📍</span>",iconSize:[34,34],iconAnchor:[17,32]}),title:d.nome,zIndexOffset:900}).addTo(dMapEnt);
+  const el=dRot.el;el.classList.add("tem-dest");
+  const c=document.createElement("div");c.className="rdest";dDestCard=c;el.appendChild(c);if(L.DomEvent){L.DomEvent.disableClickPropagation(c);L.DomEvent.disableScrollPropagation(c)}
+  const nav=`<a class="rdest-b" href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}&travelmode=driving" target="_blank" rel="noopener">Google Maps</a><a class="rdest-b" href="https://waze.com/ul?ll=${d.lat},${d.lng}&navigate=yes" target="_blank" rel="noopener">Waze</a>`;
+  const pinta=info=>{c.innerHTML=`<div class="rdest-t"><b>${esc(d.nome)}</b><small>${info}${d.sub?" · "+esc(d.sub):""}</small></div><div class="rdest-a">${nav}<button type="button" class="rdest-x" aria-label="Tirar o destino">✕</button></div>`;
+    c.querySelector(".rdest-x").addEventListener("click",()=>{const i=el.querySelector(".rbusca input");if(i)i.value="";const xb=el.querySelector(".rbusca-x");if(xb)xb.hidden=true;destLimpa()})};
+  pinta("Calculando o caminho…");
+  const eu=dEu?{lat:dEu.lat,lng:dEu.lng}:null;
+  if(eu)dMapEnt.fitBounds(L.latLngBounds([[eu.lat,eu.lng],[d.lat,d.lng]]).pad(.25),{maxZoom:17});else dMapEnt.setView([d.lat,d.lng],17);
+  if(dSeg){dSeg.em=Date.now()}
+  if(!eu){pinta("Ligue o GPS pra ver o caminho");return}
+  let rt=null;try{rt=window.cxGeo&&cxGeo.rota?await cxGeo.rota(eu,d):null}catch(e){}
+  if(dDest!==d)return;
+  if(rt){dRota=L.polyline(rt.linha,{color:"#2f80ed",weight:6,opacity:.9,lineCap:"round",interactive:false}).addTo(dMapEnt);dRota.bringToBack&&dRota.bringToBack();
+    const km=rt.m/1000,min=Math.max(1,Math.round(rt.s/60));pinta(`${km<1?Math.round(rt.m)+" m":km.toFixed(1).replace(".",",")+" km"} · ~${min} min`)}
+  else{const m=metros(eu.lat,eu.lng,d.lat,d.lng);pinta(`${m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace(".",",")+" km"} em linha reta`)}
+}
 /* ---------- girar o mapa com a direção (modo navegação): andando, vale a direção do GPS; parado, a bússola ---------- */
 const dRot={on:false,bus:false,ang:0,inn:null,el:null,btn:null,ev:null,hd:null,gpsEm:0,ult:null};
 const rumo=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return(Math.atan2(y,x)/r+360)%360};
@@ -277,6 +322,7 @@ function pintarDisp(){
         const rb=document.createElement("button");rb.type="button";rb.className="rbtn rgira";rb.innerHTML=SVG_BUS;el.appendChild(rb);dRot.btn=rb;
         if(L.DomEvent){L.DomEvent.disableClickPropagation(rb);L.DomEvent.disableScrollPropagation(rb)}
         rb.addEventListener("click",()=>rotLiga(!dRot.on));rotBotao();
+        buscaMapa(el);
         let pref=true;try{pref=localStorage.getItem("cx-mapa-gira2")!=="0"}catch(e){}if(pref)rotLiga(true,true)}else{rotTam();dMapEnt.invalidateSize()}
       if(dMarkEnt&&dMarkVei!==ic){dMarkEnt.remove();dMarkEnt=null}
       if(!dMarkEnt){dMarkEnt=L.marker(ll,{icon:L.divIcon({className:"rpin mot on",html:`<i class="rseta" aria-hidden="true"></i><span>${ic}</span>`,iconSize:[26,26],iconAnchor:[13,13]}),title:"Você",zIndexOffset:1000}).addTo(dMapEnt);dMarkVei=ic;

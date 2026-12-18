@@ -47,5 +47,14 @@
       const a=(await r.json()).address||{};if(a.road||a.suburb)return fmt(a.road,a.house_number,a.suburb||a.neighbourhood||a.city_district,a.city||a.town)}catch(e){}
     return null;
   }
-  window.cxGeo={busca,ponto,rotaMetros,endereco};
+  // rota de carro/moto com o desenho do caminho: {m: metros, s: segundos, linha: [[lat,lng],...]} ou null
+  async function rota(a,b){
+    if(KEY){try{const r=await prazo(`https://api.geoapify.com/v1/routing?mode=drive&waypoints=${a.lat},${a.lng}|${b.lat},${b.lng}&apiKey=${KEY}`);
+      if(r.ok){const f=((await r.json()).features||[])[0];if(f&&f.properties.distance>0){const g=f.geometry,ls=g.type==="MultiLineString"?g.coordinates.flat():g.coordinates;
+        return{m:f.properties.distance,s:f.properties.time,linha:ls.map(c=>[c[1],c[0]])}}}}catch(e){}}
+    try{const r=await prazo(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`);
+      const d=await r.json(),x=d.routes&&d.routes[0];if(x)return{m:x.distance,s:x.duration,linha:x.geometry.coordinates.map(c=>[c[1],c[0]])}}catch(e){}
+    return null;
+  }
+  window.cxGeo={busca,ponto,rotaMetros,endereco,rota};
 })();
