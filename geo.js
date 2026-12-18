@@ -47,13 +47,26 @@
       const a=(await r.json()).address||{};if(a.road||a.suburb)return fmt(a.road,a.house_number,a.suburb||a.neighbourhood||a.city_district,a.city||a.town)}catch(e){}
     return null;
   }
-  // rota de carro/moto com o desenho do caminho: {m: metros, s: segundos, linha: [[lat,lng],...]} ou null
+  // rota de carro/moto com o desenho do caminho e as manobras:
+  // {m: metros, s: segundos, linha: [[lat,lng],...], passos: [{i: índice na linha, m: metros do trecho, txt, tipo}]} ou null
+  const OSRM_TXT=(st)=>{const mv=st.maneuver||{},md=mv.modifier||"",rua=st.name?` na ${st.name}`:"";
+    const lado={right:"à direita","sharp right":"à direita","slight right":"levemente à direita",left:"à esquerda","sharp left":"à esquerda","slight left":"levemente à esquerda",uturn:"o retorno",straight:"em frente"}[md]||"";
+    switch(mv.type){case"depart":return`Siga${rua||" em frente"}`;case"arrive":return"Você chegou ao destino";
+      case"roundabout":case"rotary":return`Na rotatória, pegue a ${mv.exit||1}ª saída${rua}`;
+      case"continue":case"new name":return`Continue${md&&md!=="straight"?" "+lado:" em frente"}${rua}`;
+      case"merge":return`Entre${rua||" na via"}`;case"fork":return`Na bifurcação, mantenha-se ${lado}${rua}`;
+      case"end of road":case"turn":default:return md==="uturn"?`Faça o retorno${rua}`:lado?`Vire ${lado}${rua}`:`Siga${rua}`}};
+  const tipoDe=t=>/retorno|uturn/i.test(t)?"retorno":/rotat[oó]ria/i.test(t)?"rotatoria":/chegou|destino/i.test(t)?"chegada":/levemente à direita|mantenha-se à direita/i.test(t)?"dir-leve":/levemente à esquerda|mantenha-se à esquerda/i.test(t)?"esq-leve":/direita/i.test(t)?"dir":/esquerda/i.test(t)?"esq":"reto";
   async function rota(a,b){
-    if(KEY){try{const r=await prazo(`https://api.geoapify.com/v1/routing?mode=drive&waypoints=${a.lat},${a.lng}|${b.lat},${b.lng}&apiKey=${KEY}`);
-      if(r.ok){const f=((await r.json()).features||[])[0];if(f&&f.properties.distance>0){const g=f.geometry,ls=g.type==="MultiLineString"?g.coordinates.flat():g.coordinates;
-        return{m:f.properties.distance,s:f.properties.time,linha:ls.map(c=>[c[1],c[0]])}}}}catch(e){}}
-    try{const r=await prazo(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`);
-      const d=await r.json(),x=d.routes&&d.routes[0];if(x)return{m:x.distance,s:x.duration,linha:x.geometry.coordinates.map(c=>[c[1],c[0]])}}catch(e){}
+    if(KEY){try{const r=await prazo(`https://api.geoapify.com/v1/routing?mode=drive&lang=pt&details=instruction_details&waypoints=${a.lat},${a.lng}|${b.lat},${b.lng}&apiKey=${KEY}`);
+      if(r.ok){const f=((await r.json()).features||[])[0];if(f&&f.properties.distance>0){const g=f.geometry,ls=g.type==="MultiLineString"?g.coordinates[0]:g.coordinates;
+        const leg=(f.properties.legs||[])[0]||{},passos=(leg.steps||[]).map(x=>{const t=(x.instruction&&x.instruction.text)||"";return{i:x.from_index||0,m:x.distance||0,txt:t,tipo:tipoDe(t)}});
+        return{m:f.properties.distance,s:f.properties.time,linha:ls.map(c=>[c[1],c[0]]),passos}}}}catch(e){}}
+    try{const r=await prazo(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson&steps=true`);
+      const d=await r.json(),x=d.routes&&d.routes[0];if(x){const linha=x.geometry.coordinates.map(c=>[c[1],c[0]]);
+        const perto=(lat,lng)=>{let k=0,mb=1e18;linha.forEach((p,i)=>{const dd=(p[0]-lat)**2+(p[1]-lng)**2;if(dd<mb){mb=dd;k=i}});return k};
+        const passos=((x.legs[0]||{}).steps||[]).map(st=>{const t=OSRM_TXT(st),loc=st.maneuver.location;return{i:perto(loc[1],loc[0]),m:st.distance,txt:t,tipo:tipoDe(t)}});
+        return{m:x.distance,s:x.duration,linha,passos}}}catch(e){}
     return null;
   }
   window.cxGeo={busca,ponto,rotaMetros,endereco,rota};

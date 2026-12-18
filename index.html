@@ -384,6 +384,18 @@ body.cli #timerCard,body.cli #hojeCard{display:none}
 .rdest{position:absolute;z-index:1000;left:10px;right:10px;bottom:74px;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface);color:var(--fg);box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .rdest-t{display:flex;flex-direction:column;min-width:0}.rdest-t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdest-t small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rdest-a{display:flex;gap:8px;align-items:center}
+.rdest-ir{flex:1;height:40px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--body,inherit);cursor:pointer}.rdest-ir:disabled{opacity:.5}
+.rdest-f{font-size:12px;color:var(--muted)}.rdest-f a{color:var(--fg)}
+/* navegação dentro do app */
+.navegando .rbusca,.navegando .rdest,.navegando .rend,.navegando .ctl-camadas{display:none!important}
+.rnav-top{position:absolute;z-index:1002;top:12px;left:12px;right:68px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#0f5132;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.rnav-s{flex:none;width:48px;height:48px;display:grid;place-items:center;font-size:34px;line-height:1;font-weight:800}
+.rnav-top>div{display:flex;flex-direction:column;min-width:0}.rnav-top b{font:800 26px var(--display,inherit);line-height:1.05}.rnav-top small{font-size:14px;opacity:.92;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rnav-bot{position:absolute;z-index:1002;left:10px;right:10px;bottom:12px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--surface);color:var(--fg);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.rnav-i{flex:1;display:flex;flex-direction:column;min-width:0}.rnav-i b{font:800 22px var(--display,inherit);color:#16a34a}.rnav-i small{font-size:13px;color:var(--muted)}
+.rnav-voz{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:var(--line);font-size:20px;cursor:pointer}
+.rnav-fim{flex:none;height:44px;padding:0 16px;border:0;border-radius:12px;background:#dc2626;color:#fff;font:800 14px var(--body,inherit);cursor:pointer}
+#co-dmap.navegando .rseg{bottom:84px}
 .rdest-b{flex:1;text-align:center;padding:8px 6px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:700 13px var(--body,inherit);text-decoration:none}
 .rdest-b+.rdest-b{background:#33ccff;color:#062033}
 .rdest-x{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:var(--line);color:var(--fg);cursor:pointer}
